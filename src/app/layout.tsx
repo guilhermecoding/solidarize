@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Young_Serif, DM_Sans } from "next/font/google";
-import Script from "next/script";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 import { SerwistProvider } from "@/app/serwist";
 import { OfflineMonitor } from "@/components/offline-monitor";
+import { PrehydrationScript } from "@/components/prehydration-script";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { cn } from "@/lib/utils";
 import SplashScreen from "@/components/splash-screen";
@@ -27,6 +27,7 @@ const SITE_NAME = "Solidarize";
 const SITE_DESCRIPTION =
   "Por trás de cada entrega, existe uma vida que importa. Gestão que transforma cuidado em impacto social.";
 const OG_IMAGE_URL = "/og-image.jpg";
+const PWA_INSTALL_CAPTURE_SCRIPT = `(function(){window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__solidarizeDeferredInstallPrompt=e;window.dispatchEvent(new Event("solidarize:beforeinstallprompt"));});})();`;
 
 function resolveMetadataBase(): URL {
   const rawBaseUrl =
@@ -106,12 +107,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full", "antialiased", youngSerif.variable, dmSans.variable, "font-sans")}
     >
       <body className="min-h-full flex flex-col">
-        <Script id="login-default-theme" strategy="beforeInteractive">
-          {`(function(){try{var p=location.pathname;if((p==="/entrar"||p.indexOf("/entrar/")===0)&&!localStorage.getItem("theme")){var root=document.documentElement;root.classList.remove("dark");root.classList.add("light");root.style.colorScheme="light"}}catch(e){}})();`}
-        </Script>
-        <Script id="pwa-install-capture" strategy="beforeInteractive">
-          {`(function(){window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__solidarizeDeferredInstallPrompt=e;window.dispatchEvent(new Event("solidarize:beforeinstallprompt"));});})();`}
-        </Script>
+        <PrehydrationScript
+          id="pwa-install-capture"
+          code={PWA_INSTALL_CAPTURE_SCRIPT}
+        />
         <SerwistProvider
           swUrl="/sw.js"
           disable={process.env.NODE_ENV === "development"}
