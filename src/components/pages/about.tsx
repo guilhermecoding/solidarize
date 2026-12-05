@@ -65,6 +65,10 @@ export default function AboutComponent() {
                         >
                             <HugeiconsIcon icon={Github01Icon} className="size-4" strokeWidth={2.5} /> GitHub <HugeiconsIcon icon={ExternalLinkIcon} className="size-4" strokeWidth={2.5} />
                         </Link>
+                        <span className="text-sm text-muted-foreground mt-2">Contribuidor:</span>
+                        <span className="text-base font-bold">
+                            Mateus Amarante
+                        </span>
                     </div>
                     <div className="flex flex-col">
                         <span className="text-sm text-muted-foreground">Contato:</span>

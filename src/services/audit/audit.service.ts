@@ -23,6 +23,38 @@ export {
 } from "@/services/audit/audit-writer";
 
 export const AUDIT_LOG_CACHE_TAG = "audit-logs";
+export const AUDIT_RETENTION_DAYS = 120;
+
+export type AuditPurgeResult = {
+    deletedCount: number;
+    cutoffDate: string;
+    retentionDays: number;
+};
+
+/**
+ * Remove registros de auditoria mais antigos que o período de retenção configurado.
+ */
+export async function purgeExpiredAuditLogs(
+    retentionDays = AUDIT_RETENTION_DAYS,
+): Promise<AuditPurgeResult> {
+    const cutoffDate = new Date(
+        Date.now() - retentionDays * 24 * 60 * 60 * 1000,
+    );
+
+    const { count } = await prisma.auditLog.deleteMany({
+        where: {
+            createdAt: {
+                lt: cutoffDate,
+            },
+        },
+    });
+
+    return {
+        deletedCount: count,
+        cutoffDate: cutoffDate.toISOString(),
+        retentionDays,
+    };
+}
 
 const DEFAULT_AUDIT_PAGE_SIZE = 20;
 

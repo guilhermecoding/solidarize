@@ -10,9 +10,16 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import {
+  PrehydrationScript,
+  useIsServerOrHydrating,
+} from "@/components/prehydration-script";
+
 const THEME_STORAGE_KEY = "theme";
 const LOGIN_PATH = "/entrar";
 const SSR_THEME = "__ssr__";
+const INERT_CLIENT_SCRIPT_PROPS = { type: "text/plain" } as const;
+const LOGIN_DEFAULT_THEME_SCRIPT = `(function(){try{var p=location.pathname;if((p==="${LOGIN_PATH}"||p.indexOf("${LOGIN_PATH}/")===0)&&!localStorage.getItem("${THEME_STORAGE_KEY}")){var root=document.documentElement;root.classList.remove("dark");root.classList.add("light");root.style.colorScheme="light"}}catch(e){}})();`;
 
 function subscribeThemeStorage(onStoreChange: () => void) {
   const handleStorage = (event: StorageEvent) => {
@@ -50,8 +57,10 @@ const SetLoginLightContext = createContext<(forced: boolean) => void>(() => {});
 
 export function ThemeProvider({
   children,
+  scriptProps,
   ...props
 }: React.ComponentProps<typeof NextThemesProvider>) {
+  const isServerOrHydrating = useIsServerOrHydrating();
   const snapshotForcesLight = useSyncExternalStore(
     subscribeLocation,
     loginNeedsLight,
@@ -62,6 +71,11 @@ export function ThemeProvider({
     setLoginOverride(forced);
   }, []);
   const forceLoginLight = loginOverride ?? snapshotForcesLight;
+  const resolvedScriptProps = isServerOrHydrating
+    ? scriptProps
+    : scriptProps
+      ? { ...scriptProps, type: "text/plain" }
+      : INERT_CLIENT_SCRIPT_PROPS;
 
   return (
     <SetLoginLightContext value={setLoginLight}>
@@ -71,8 +85,13 @@ export function ThemeProvider({
         enableSystem
         disableTransitionOnChange
         {...props}
+        scriptProps={resolvedScriptProps}
         forcedTheme={forceLoginLight ? "light" : undefined}
       >
+        <PrehydrationScript
+          id="login-default-theme"
+          code={LOGIN_DEFAULT_THEME_SCRIPT}
+        />
         {children}
       </NextThemesProvider>
     </SetLoginLightContext>
