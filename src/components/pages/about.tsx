@@ -11,7 +11,7 @@ import TextLogo from "../logo/text-logo";
 
 export default function AboutComponent() {
     return (
-        <Page>
+        <Page showBack>
             <Section>
                 <TitlePage title="Sobre" />
             </Section>

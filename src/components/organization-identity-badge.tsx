@@ -21,7 +21,7 @@ export async function OrganizationIdentityBadge({
     return (
         <div
             className={cn(
-                "flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground",
+                "flex items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground border px-3 py-2 rounded-full",
                 className,
             )}
             title={organization.name}
@@ -29,7 +29,7 @@ export async function OrganizationIdentityBadge({
             <HugeiconsIcon
                 icon={getOrganizationTypeIcon(organization.type)}
                 strokeWidth={2}
-                className="size-3.5 shrink-0"
+                className="size-4 shrink-0"
             />
             <span className="truncate">{organization.name}</span>
         </div>

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
  */
 export default function OrganizationPage() {
     return (
-        <Page>
+        <Page showBack>
             <Section>
                 <TitlePage
                     title="Organização"
