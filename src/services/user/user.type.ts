@@ -46,7 +46,12 @@ export type Member = {
     cpf: string;
     email: string;
     contact: string;
-    address: string;
+    street: string;
+    number: string;
+    complement: string;
+    neighborhood: string;
+    city: string;
+    state: string;
     dateOfBirth: string;
     gender: UserGender;
     role: UserRole;
@@ -59,7 +64,12 @@ export type MemberInput = {
     cpf: string;
     email: string;
     contact: string;
-    address: string;
+    street: string;
+    number: string;
+    complement: string;
+    neighborhood: string;
+    city: string;
+    state: string;
     dateOfBirth: string;
     gender: UserGender;
     role: UserRole;

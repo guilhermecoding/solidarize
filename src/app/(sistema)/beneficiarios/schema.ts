@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+    ADDRESS_COMPLEMENT_MAX_LENGTH,
+    ADDRESS_NUMBER_MAX_LENGTH,
+    isOptionalAddressNumberValid,
+    isValidAddressNumber,
+} from "@/lib/validate-address";
 import { isValidContact, normalizeContact } from "@/lib/validate-contact";
 import { isValidCpf, normalizeCpf } from "@/lib/validate-cpf";
 import { isBirthDateInputValid } from "@/lib/validate-date-of-birth";
@@ -103,6 +109,15 @@ export const familyMemberFormSchema = z.object({
     kinship: z.string().trim(),
     cpf: optionalCpfSchema,
     street: optionalPlace("Informe a rua."),
+    number: z
+        .string()
+        .trim()
+        .max(ADDRESS_NUMBER_MAX_LENGTH, "O número deve ter no máximo 20 caracteres.")
+        .refine(isOptionalAddressNumberValid, "Informe somente números ou número com letra (ex: 123 ou 123A)."),
+    complement: z
+        .string()
+        .trim()
+        .max(ADDRESS_COMPLEMENT_MAX_LENGTH, "O complemento deve ter no máximo 120 caracteres."),
     neighborhood: optionalPlace("Informe o bairro."),
     city: optionalPlace("Informe a cidade."),
     state: optionalChoice(brazilianStates, "Selecione a UF."),
@@ -125,6 +140,17 @@ export const beneficiaryFormSchema = z.object({
     name: z.string().trim().min(2, "Informe o nome."),
     cpf: optionalCpfSchema,
     street: z.string().trim().min(2, "Informe a rua."),
+    number: z
+        .string()
+        .trim()
+        .min(1, "Informe o número.")
+        .max(ADDRESS_NUMBER_MAX_LENGTH, "O número deve ter no máximo 20 caracteres.")
+        .refine(isValidAddressNumber, "Informe somente números ou número com letra (ex: 123 ou 123A)."),
+    complement: z
+        .string()
+        .trim()
+        .min(1, "Informe o complemento.")
+        .max(ADDRESS_COMPLEMENT_MAX_LENGTH, "O complemento deve ter no máximo 120 caracteres."),
     neighborhood: z.string().trim().min(2, "Informe o bairro."),
     city: z.string().trim().min(2, "Informe a cidade."),
     state: requiredChoice(brazilianStates, "Selecione a UF."),
@@ -253,6 +279,8 @@ export const emptyFamilyMemberFormValues: FamilyMemberFormValues = {
     kinship: "",
     cpf: "",
     street: "",
+    number: "",
+    complement: "",
     neighborhood: "",
     city: "",
     state: "",
@@ -275,6 +303,8 @@ export const emptyBeneficiaryFormValues: BeneficiaryFormValues = {
     name: "",
     cpf: "",
     street: "",
+    number: "",
+    complement: "",
     neighborhood: "",
     city: "",
     state: "",

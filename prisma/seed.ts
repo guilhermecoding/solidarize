@@ -84,7 +84,12 @@ async function main() {
         return;
     }
 
-    const address = process.env.PRIMARY_USER_ADDRESS?.trim();
+    const street = (process.env.PRIMARY_USER_STREET ?? process.env.PRIMARY_USER_ADDRESS)?.trim();
+    const number = process.env.PRIMARY_USER_NUMBER?.trim();
+    const complement = process.env.PRIMARY_USER_COMPLEMENT?.trim();
+    const neighborhood = process.env.PRIMARY_USER_NEIGHBORHOOD?.trim();
+    const city = process.env.PRIMARY_USER_CITY?.trim();
+    const state = process.env.PRIMARY_USER_STATE?.trim();
 
     await auth.api.createUser({
         body: {
@@ -98,7 +103,12 @@ async function main() {
                 dateOfBirth,
                 gender: "unspecified",
                 permission: "full",
-                ...(address ? { address } : {}),
+                ...(street ? { street } : {}),
+                ...(number ? { number } : {}),
+                ...(complement ? { complement } : {}),
+                ...(neighborhood ? { neighborhood } : {}),
+                ...(city ? { city } : {}),
+                ...(state ? { state } : {}),
             },
         },
     });

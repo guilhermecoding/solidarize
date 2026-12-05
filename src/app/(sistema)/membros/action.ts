@@ -26,6 +26,7 @@ export const createMemberAction = writeActionClient
 
         if (result.ok) {
             updateTag(USER_CACHE_TAG);
+            updateTag(BENEFICIARY_CACHE_TAG);
             revalidatePath("/membros");
             revalidatePath("/indicadores");
             refreshAudit();

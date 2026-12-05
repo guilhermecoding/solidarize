@@ -21,12 +21,14 @@ const PAGE_SIZE = 10;
 type BeneficiariesPanelProps = {
     beneficiaries: BeneficiaryRecord[];
     assistants: BeneficiaryAssistantRecord[];
+    initialNeighborhoods: string[];
     canWrite: boolean;
 };
 
 export function BeneficiariesPanel({
     beneficiaries,
     assistants,
+    initialNeighborhoods,
     canWrite: initialCanWrite,
 }: BeneficiariesPanelProps) {
     const router = useRouter();
@@ -208,6 +210,7 @@ export function BeneficiariesPanel({
                 open={drawerOpen}
                 beneficiary={editing}
                 assistants={assistants}
+                initialNeighborhoods={initialNeighborhoods}
                 onOpenChange={setDrawerOpen}
                 onSaved={handleSaved}
                 onDeleted={handleDeleted}

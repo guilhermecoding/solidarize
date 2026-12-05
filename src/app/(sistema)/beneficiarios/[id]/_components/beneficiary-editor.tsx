@@ -14,10 +14,12 @@ import type { BeneficiaryAssistantRecord, BeneficiaryRecord } from "@/services/b
 export function BeneficiaryEditor({
     beneficiary,
     assistants,
+    initialNeighborhoods,
     canWrite: initialCanWrite,
 }: {
     beneficiary: BeneficiaryRecord;
     assistants: BeneficiaryAssistantRecord[];
+    initialNeighborhoods: string[];
     canWrite: boolean;
 }) {
     const router = useRouter();
@@ -40,6 +42,7 @@ export function BeneficiaryEditor({
                 open={open}
                 beneficiary={beneficiary}
                 assistants={assistants}
+                initialNeighborhoods={initialNeighborhoods}
                 onOpenChange={setOpen}
                 onSaved={(message) => {
                     setOpen(false);

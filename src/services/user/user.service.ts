@@ -8,6 +8,7 @@ import { serverFailure, serverSuccess, type ServerFailure, type ServerResponse }
 import { Prisma } from "@/generated/prisma/client";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { ADDRESS_COMPLEMENT_MAX_LENGTH, isValidAddressNumber } from "@/lib/validate-address";
 import { formatContact, normalizeContact } from "@/lib/validate-contact";
 import { formatCpf, normalizeCpf } from "@/lib/validate-cpf";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/lib/validate-date-of-birth";
 import { verifyAdminPassword } from "@/lib/verify-admin-password";
 import { recordAuditLog } from "@/services/audit/audit.service";
+import { isBrazilianState } from "@/services/beneficiary/beneficiary.type";
 import {
     userGenders,
     type DeleteMemberInput,
@@ -49,7 +51,12 @@ type MemberRecord = {
     contact: string;
     dateOfBirth: Date;
     gender: string;
-    address: string | null;
+    street: string | null;
+    number: string | null;
+    complement: string | null;
+    neighborhood: string | null;
+    city: string | null;
+    state: string | null;
     role: string | null;
     banned: boolean | null;
     banExpires: Date | null;
@@ -66,7 +73,12 @@ const memberSelect = {
     contact: true,
     dateOfBirth: true,
     gender: true,
-    address: true,
+    street: true,
+    number: true,
+    complement: true,
+    neighborhood: true,
+    city: true,
+    state: true,
     role: true,
     banned: true,
     banExpires: true,
@@ -114,7 +126,12 @@ export async function searchMembers(query: string): Promise<Member[]> {
             contact,
             "dateOfBirth",
             gender,
-            address,
+            street,
+            "number",
+            complement,
+            neighborhood,
+            city,
+            state,
             role,
             banned,
             "banExpires",
@@ -165,7 +182,12 @@ export async function createMember(
                     contact: prepared.contact,
                     dateOfBirth: prepared.dateOfBirth,
                     gender: prepared.gender,
-                    address: prepared.address,
+                    street: prepared.street,
+                    number: prepared.number,
+                    complement: prepared.complement,
+                    neighborhood: prepared.neighborhood,
+                    city: prepared.city,
+                    state: prepared.state,
                     permission: prepared.permission,
                 },
             },
@@ -307,7 +329,12 @@ export async function updateMember(
                     contact: prepared.contact,
                     dateOfBirth: prepared.dateOfBirth,
                     gender: prepared.gender,
-                    address: prepared.address,
+                    street: prepared.street,
+                    number: prepared.number,
+                    complement: prepared.complement,
+                    neighborhood: prepared.neighborhood,
+                    city: prepared.city,
+                    state: prepared.state,
                     permission: prepared.permission,
                 },
             },
@@ -604,7 +631,12 @@ type PreparedMember = {
     email: string;
     cpf: string;
     contact: string;
-    address: string;
+    street: string;
+    number: string;
+    complement: string;
+    neighborhood: string;
+    city: string;
+    state: string;
     dateOfBirth: Date;
     gender: UserGender;
     role: UserRole;
@@ -619,13 +651,49 @@ function prepareMemberInput(input: MemberInput): PreparedMember | ServerFailure 
         return serverFailure("Informe uma data de nascimento válida.");
     }
 
+    const street = input.street.trim();
+    const number = input.number.trim();
+    const complement = input.complement.trim();
+    const neighborhood = input.neighborhood.trim();
+    const city = input.city.trim();
+    const state = input.state.trim();
+
+    if (street.length < 2) {
+        return serverFailure("Informe a rua.");
+    }
+
+    if (!isValidAddressNumber(number)) {
+        return serverFailure("Informe um número válido.");
+    }
+
+    if (complement.length === 0 || complement.length > ADDRESS_COMPLEMENT_MAX_LENGTH) {
+        return serverFailure("Informe o complemento.");
+    }
+
+    if (neighborhood.length < 2) {
+        return serverFailure("Informe o bairro.");
+    }
+
+    if (city.length < 2) {
+        return serverFailure("Informe a cidade.");
+    }
+
+    if (!isBrazilianState(state)) {
+        return serverFailure("Selecione a UF.");
+    }
+
     return {
         ok: true,
         name: input.name.trim(),
         email: input.email.trim().toLowerCase(),
         cpf: normalizeCpf(input.cpf),
         contact: normalizeContact(input.contact),
-        address: input.address.trim(),
+        street,
+        number,
+        complement,
+        neighborhood,
+        city,
+        state,
         dateOfBirth,
         gender: toGender(input.gender),
         role: input.role,
@@ -699,7 +767,12 @@ function normalizeMemberRecord(row: RawMemberRow): MemberRecord {
         contact: row.contact,
         dateOfBirth: toDate(row.dateOfBirth),
         gender: row.gender,
-        address: row.address,
+        street: row.street,
+        number: row.number,
+        complement: row.complement,
+        neighborhood: row.neighborhood,
+        city: row.city,
+        state: row.state,
         role: row.role,
         banned: row.banned,
         banExpires: row.banExpires ? toDate(row.banExpires) : null,
@@ -718,7 +791,12 @@ function toMember(user: MemberRecord): Member {
         email: user.email,
         cpf: formatCpf(user.cpf),
         contact: formatContact(user.contact),
-        address: user.address ?? "",
+        street: user.street ?? "",
+        number: user.number ?? "",
+        complement: user.complement ?? "",
+        neighborhood: user.neighborhood ?? "",
+        city: user.city ?? "",
+        state: user.state ?? "",
         dateOfBirth: formatDateOfBirth(user.dateOfBirth),
         gender: toGender(user.gender),
         role: user.role === "admin" ? "admin" : "member",
@@ -767,7 +845,12 @@ function collectChangedMemberFields(
     if (current.email.toLowerCase() !== prepared.email.toLowerCase()) changed.push("email");
     if (current.cpf !== prepared.cpf) changed.push("cpf");
     if (current.contact !== prepared.contact) changed.push("contact");
-    if ((current.address ?? "") !== prepared.address) changed.push("address");
+    if ((current.street ?? "") !== prepared.street) changed.push("street");
+    if ((current.number ?? "") !== prepared.number) changed.push("number");
+    if ((current.complement ?? "") !== prepared.complement) changed.push("complement");
+    if ((current.neighborhood ?? "") !== prepared.neighborhood) changed.push("neighborhood");
+    if ((current.city ?? "") !== prepared.city) changed.push("city");
+    if ((current.state ?? "") !== prepared.state) changed.push("state");
     if (formatDateOfBirth(current.dateOfBirth) !== formatDateOfBirth(prepared.dateOfBirth)) changed.push("dateOfBirth");
     if (toGender(current.gender) !== prepared.gender) changed.push("gender");
     if ((current.role === "admin" ? "admin" : "member") !== prepared.role) changed.push("role");

@@ -23,7 +23,12 @@ model User {
   contact       String
   dateOfBirth   DateTime
   gender        String    @default("unspecified")
-  address       String?
+  street        String?
+  number        String?
+  complement    String?
+  neighborhood  String?
+  city          String?
+  state         String?
   role          String    @default("member")
   permission    String    @default("read")
   banned        Boolean   @default(false)
@@ -105,6 +110,8 @@ model Beneficiary {
   name          String
   cpf           String?
   street        String
+  number        String                 @default("")
+  complement    String                 @default("")
   neighborhood  String
   city          String
   state         String
@@ -167,6 +174,8 @@ model FamilyMember {
   kinship        String
   cpf            String?
   street         String?
+  number         String?
+  complement     String?
   neighborhood   String?
   city           String?
   state          String?

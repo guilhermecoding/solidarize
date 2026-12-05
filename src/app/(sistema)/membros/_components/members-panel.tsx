@@ -35,11 +35,17 @@ const PAGE_SIZE = 10; // Tamanho da página para a tabela de membros
 
 type MembersPanelProps = {
     members: Member[];
+    initialNeighborhoods: string[];
     canWrite: boolean;
     currentUserId: string;
 };
 
-export function MembersPanel({ members, canWrite: initialCanWrite, currentUserId }: MembersPanelProps) {
+export function MembersPanel({
+    members,
+    initialNeighborhoods,
+    canWrite: initialCanWrite,
+    currentUserId,
+}: MembersPanelProps) {
     const router = useRouter();
     const access = useMemberAccess();
     const canWrite = access.isPending ? initialCanWrite : access.canWrite;
@@ -257,6 +263,7 @@ export function MembersPanel({ members, canWrite: initialCanWrite, currentUserId
             <MemberDrawer
                 open={drawerOpen}
                 member={editing}
+                initialNeighborhoods={initialNeighborhoods}
                 currentUserId={currentUserId}
                 onOpenChange={handleDrawerOpenChange}
                 onCreated={handleCreated}

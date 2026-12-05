@@ -11,6 +11,7 @@ import { formatCpf, normalizeCpf } from "@/lib/validate-cpf";
 import { formatDateOfBirth, parseBrazilianDate } from "@/lib/validate-date-of-birth";
 import { verifyAdminPassword } from "@/lib/verify-admin-password";
 import { recordAuditLog } from "@/services/audit/audit.service";
+import { USER_CACHE_TAG } from "@/services/user/user.service";
 import {
     formatAge,
     isAidType,
@@ -113,6 +114,8 @@ type PreparedMember = {
     kinship: Kinship;
     cpf: string | null;
     street: string | null;
+    number: string | null;
+    complement: string | null;
     neighborhood: string | null;
     city: string | null;
     state: string | null;
@@ -136,6 +139,8 @@ type PreparedBeneficiary = {
     name: string;
     cpf: string | null;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
@@ -337,6 +342,54 @@ export async function searchBeneficiaries(query: string): Promise<BeneficiaryRec
 }
 
 /**
+ * Lista os bairros mais frequentes já cadastrados para pré-busca instantânea nos formulários.
+ */
+export async function listInitialNeighborhoods(limit = 5): Promise<string[]> {
+    "use cache";
+    cacheTag(BENEFICIARY_CACHE_TAG);
+    cacheTag(USER_CACHE_TAG);
+    cacheLife("minutes");
+
+    const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+
+    const rows = await prisma.$queryRaw<Array<{ value: string }>>`
+        WITH all_neighborhoods AS (
+            SELECT trim(b.neighborhood) AS value
+            FROM "public"."beneficiary" b
+            WHERE b.neighborhood IS NOT NULL
+              AND trim(b.neighborhood) <> ''
+            UNION ALL
+            SELECT trim(m.neighborhood) AS value
+            FROM "public"."family_member" m
+            WHERE m.neighborhood IS NOT NULL
+              AND trim(m.neighborhood) <> ''
+            UNION ALL
+            SELECT trim(u.neighborhood) AS value
+            FROM "system-auth"."user" u
+            WHERE u.neighborhood IS NOT NULL
+              AND trim(u.neighborhood) <> ''
+        )
+        SELECT value
+        FROM (
+            SELECT
+                value,
+                count(*) AS freq,
+                row_number() OVER (
+                    PARTITION BY "system-auth".immutable_unaccent(lower(value))
+                    ORDER BY count(*) DESC, value ASC
+                ) AS rn
+            FROM all_neighborhoods
+            GROUP BY value
+        ) ranked
+        WHERE rn = 1
+        ORDER BY freq DESC, value ASC
+        LIMIT ${safeLimit}
+    `;
+
+    return rows.map((row) => row.value);
+}
+
+/**
  * Busca bairros ou cidades distintos já cadastrados para sugestão em formulário,
  * ignorando acentuação e diferença entre maiúsculas e minúsculas.
  */
@@ -346,6 +399,7 @@ export async function searchBeneficiaryPlaces(
 ): Promise<string[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
+    cacheTag(USER_CACHE_TAG);
     cacheLife("minutes");
 
     const normalized = query.trim().replace(/\s+/g, " ");
@@ -357,6 +411,7 @@ export async function searchBeneficiaryPlaces(
 
     const beneficiaryCol = field === "neighborhood" ? Prisma.sql`b.neighborhood` : Prisma.sql`b.city`;
     const memberCol = field === "neighborhood" ? Prisma.sql`m.neighborhood` : Prisma.sql`m.city`;
+    const userCol = field === "neighborhood" ? Prisma.sql`u.neighborhood` : Prisma.sql`u.city`;
 
     const beneficiaryMatches = Prisma.join(
         words.map((word) => placeLike(beneficiaryCol, word)),
@@ -364,6 +419,10 @@ export async function searchBeneficiaryPlaces(
     );
     const memberMatches = Prisma.join(
         words.map((word) => placeLike(memberCol, word)),
+        " AND ",
+    );
+    const userMatches = Prisma.join(
+        words.map((word) => placeLike(userCol, word)),
         " AND ",
     );
     const prefixPattern = Prisma.sql`("system-auth".immutable_unaccent(lower(${escapeLike(normalized)})) || '%')`;
@@ -381,6 +440,12 @@ export async function searchBeneficiaryPlaces(
             WHERE ${memberCol} IS NOT NULL
               AND trim(${memberCol}) <> ''
               AND ${memberMatches}
+            UNION ALL
+            SELECT trim(${userCol}) AS value
+            FROM "system-auth"."user" u
+            WHERE ${userCol} IS NOT NULL
+              AND trim(${userCol}) <> ''
+              AND ${userMatches}
         )
         SELECT value
         FROM (
@@ -738,6 +803,8 @@ function prepareBeneficiary(input: BeneficiaryInput): PreparedBeneficiary | Serv
         name: value.name.trim(),
         cpf: emptyToNull(normalizeCpf(value.cpf)),
         street: value.street.trim(),
+        number: value.number.trim(),
+        complement: value.complement.trim(),
         neighborhood: value.neighborhood.trim(),
         city: value.city.trim(),
         state: value.state,
@@ -783,6 +850,8 @@ function prepareBeneficiary(input: BeneficiaryInput): PreparedBeneficiary | Serv
             kinship: member.kinship,
             cpf: emptyToNull(normalizeCpf(member.cpf)),
             street: emptyToNull(member.street),
+            number: emptyToNull(member.number),
+            complement: emptyToNull(member.complement),
             neighborhood: emptyToNull(member.neighborhood),
             city: emptyToNull(member.city),
             state: isBrazilianState(member.state) ? member.state : null,
@@ -826,6 +895,8 @@ function beneficiaryData(prepared: PreparedBeneficiary) {
         name: prepared.name,
         cpf: prepared.cpf,
         street: prepared.street,
+        number: prepared.number,
+        complement: prepared.complement,
         neighborhood: prepared.neighborhood,
         city: prepared.city,
         state: prepared.state,
@@ -850,6 +921,8 @@ function memberData(member: PreparedMember) {
         kinship: member.kinship,
         cpf: member.cpf,
         street: member.street,
+        number: member.number,
+        complement: member.complement,
         neighborhood: member.neighborhood,
         city: member.city,
         state: member.state,
@@ -949,6 +1022,8 @@ function toBaseBeneficiary(row: AssistedBeneficiaryRow): Omit<BeneficiaryRecord,
         name: row.name,
         cpf: row.cpf ? formatCpf(row.cpf) : "",
         street: row.street,
+        number: row.number ?? "",
+        complement: row.complement ?? "",
         neighborhood: row.neighborhood,
         city: row.city,
         state: row.state,
@@ -1028,6 +1103,8 @@ function toFamilyMember(row: FamilyMemberRow): FamilyMemberRecord {
         kinshipLabel: kinshipLabel(kinship, gender),
         cpf: row.cpf ? formatCpf(row.cpf) : "",
         street: row.street ?? "",
+        number: row.number ?? "",
+        complement: row.complement ?? "",
         neighborhood: row.neighborhood ?? "",
         city: row.city ?? "",
         state: row.state ?? "",

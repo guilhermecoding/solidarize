@@ -295,6 +295,8 @@ export type FamilyMemberInput = {
     kinship: string;
     cpf: string;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
@@ -317,6 +319,8 @@ export type BeneficiaryInput = {
     name: string;
     cpf: string;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
@@ -348,6 +352,8 @@ export type FamilyMemberRecord = {
     kinshipLabel: string;
     cpf: string;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
@@ -411,6 +417,8 @@ export type BeneficiaryRecord = {
     name: string;
     cpf: string;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
