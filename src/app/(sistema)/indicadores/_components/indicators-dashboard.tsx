@@ -5,10 +5,9 @@ import {
     Alert02Icon,
     ArrowRight01Icon,
     Calendar03Icon,
-    CheckmarkCircle02Icon,
-    DeliveryBox01Icon,
+    CheckmarkCircle02Icon, ServiceIcon,
     ShoppingBasket03Icon,
-    UserGroupIcon,
+    ShoppingBasketDone03Icon
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -75,7 +74,7 @@ export function IndicatorsDashboard({ indicators }: { indicators: IndicatorsSnap
     const pendingFamiliesCount = Math.max(
         0,
         deliveries.currentMonthProgress.totalApprovedFamilies
-            - deliveries.currentMonthProgress.deliveredFamilies,
+        - deliveries.currentMonthProgress.deliveredFamilies,
     );
     const hasStockDeficit =
         pendingFamiliesCount > 0 && inventory.totalReadyBaskets < pendingFamiliesCount;
@@ -97,7 +96,7 @@ export function IndicatorsDashboard({ indicators }: { indicators: IndicatorsSnap
                     index={0}
                     title="Famílias ativas"
                     value={beneficiaries.approvedCount}
-                    icon={UserGroupIcon}
+                    icon={ServiceIcon}
                     badge={
                         beneficiaries.rejectedCount > 0
                             ? `${formatNumberBr(beneficiaries.rejectedCount)} não aprov.`
@@ -110,7 +109,7 @@ export function IndicatorsDashboard({ indicators }: { indicators: IndicatorsSnap
                     index={1}
                     title="Cestas entregues"
                     value={deliveries.currentMonthBasketsDelivered}
-                    icon={DeliveryBox01Icon}
+                    icon={ShoppingBasketDone03Icon}
                     badge={deliveryTrend.label}
                     badgeVariant={deliveryTrend.variant}
                     subtitle={`${currentMonthLabel} • ${formatNumberBr(deliveries.currentMonthDeliveriesCount)} registros`}
