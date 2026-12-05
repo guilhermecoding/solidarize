@@ -23,7 +23,7 @@ export {
 } from "@/services/audit/audit-writer";
 
 export const AUDIT_LOG_CACHE_TAG = "audit-logs";
-export const AUDIT_RETENTION_DAYS = 30;
+export const AUDIT_RETENTION_DAYS = 120;
 
 export type AuditPurgeResult = {
     deletedCount: number;

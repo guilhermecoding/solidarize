@@ -25,7 +25,7 @@ function isAuthorizedCronRequest(request: NextRequest, secret: string): boolean 
 }
 
 /**
- * Executa a limpeza diária de logs de auditoria expirados (30 dias) via Vercel Cron.
+ * Executa a limpeza diária de logs de auditoria expirados (120 dias) via Vercel Cron.
  */
 export async function GET(request: NextRequest) {
     const cronSecret = process.env.CRON_SECRET?.trim();

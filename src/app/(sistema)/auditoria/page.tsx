@@ -27,6 +27,7 @@ export default function AuditoriaPage({
                     title="Auditoria"
                     description="Consulte o registro de ações administrativas, alterações em beneficiários e eventos de acesso."
                 />
+                <p className="text-sm text-muted-foreground">Obs: Ações com mais de 120 dias poderão ser removidas automaticamente se um serviço Cron estiver configurado.</p>
                 <Suspense fallback={<HistorySkeleton />}>
                     <AuditLogSection searchParams={searchParams} />
                 </Suspense>
