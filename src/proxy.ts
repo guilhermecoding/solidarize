@@ -40,12 +40,13 @@ export async function proxy(request: NextRequest) {
     const isLoginRoute =
         pathname === "/entrar" || pathname.startsWith("/entrar/");
     const isAuthApi = pathname.startsWith("/api/auth");
+    const isCronApi = pathname === "/api/cron" || pathname.startsWith("/api/cron/");
     const isPublicPwaRoute =
         pathname === "/~offline"
         || pathname === "/manifest.webmanifest"
         || pathname === "/sw.js";
 
-    if (isAuthApi || isPublicPwaRoute) {
+    if (isAuthApi || isCronApi || isPublicPwaRoute) {
         return NextResponse.next();
     }
 
