@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/sidebar";
 import { ThemeSelect } from "@/components/theme-select";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { InfoIcon, UnfoldMoreIcon, PaintBoardIcon, LogoutCircle02Icon } from "@hugeicons/core-free-icons";
+import { Building03Icon, InfoIcon, UnfoldMoreIcon, PaintBoardIcon, LogoutCircle02Icon } from "@hugeicons/core-free-icons";
 import { useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth-client";
 
@@ -140,6 +140,10 @@ function NavUserMenuContent({
       <DropdownMenuSeparator />
       {showAbout ? (
         <>
+          <DropdownMenuItem onClick={() => router.push("/organizacao")}>
+            <HugeiconsIcon icon={Building03Icon} strokeWidth={2} />
+            Organização
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => router.push("/sobre")}>
             <HugeiconsIcon icon={InfoIcon} strokeWidth={2} />
             Sobre

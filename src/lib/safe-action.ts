@@ -103,3 +103,11 @@ export const inventoryWriteActionClient = authActionClient.use(async ({ next, ct
 
     return next();
 });
+
+export const organizationWriteActionClient = authActionClient.use(async ({ next, ctx }) => {
+    if (!hasWriteAccess(ctx.actor)) {
+        throw new ActionError("Você não tem permissão para alterar a organização.");
+    }
+
+    return next();
+});

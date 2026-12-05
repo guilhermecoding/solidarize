@@ -18,12 +18,19 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { InfoIcon } from "@hugeicons/core-free-icons";
+import { Building03Icon, InfoIcon } from "@hugeicons/core-free-icons";
 import IconLogo from "./logo/icon-logo";
 import TextLogo from "./logo/text-logo";
+import { OrganizationIdentityBadge } from "./organization-identity-badge";
 
 const navSecondary: NavSectionGroup = {
   items: [
+    {
+      name: "Organização",
+      url: "/organizacao",
+      icon: Building03Icon,
+      requiresReadAccess: false,
+    },
     {
       name: "Sobre",
       url: "/sobre",
@@ -47,6 +54,9 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <Suspense fallback={null}>
+          <OrganizationIdentityBadge className="hidden px-3 pb-1 group-data-[collapsible=icon]:hidden md:flex" />
+        </Suspense>
       </SidebarHeader>
       <SidebarContent className="mt-4">
         <NavSection section={navPrimary} />
