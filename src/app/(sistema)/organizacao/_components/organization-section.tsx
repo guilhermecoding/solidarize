@@ -24,7 +24,7 @@ export async function OrganizationSection() {
 
     return (
         <>
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col-reverse sm:flex-row items-end sm:items-start justify-between gap-6">
                 {organization ? (
                     <div className="flex min-w-0 items-center gap-4">
                         <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl border bg-muted/50 text-foreground">
@@ -35,7 +35,7 @@ export async function OrganizationSection() {
                             />
                         </span>
                         <div className="min-w-0 flex flex-col gap-1">
-                            <h1 className="font-young-serif text-3xl leading-tight break-words sm:text-4xl">
+                            <h1 className="font-young-serif text-3xl leading-tight wrap-break-word sm:text-4xl">
                                 {organization.name}
                             </h1>
                             <p className="text-sm text-muted-foreground">
@@ -60,12 +60,7 @@ export async function OrganizationSection() {
                         <span className="text-sm text-muted-foreground">
                             Tipo de organização
                         </span>
-                        <span className="inline-flex items-center gap-2 text-base font-bold">
-                            <HugeiconsIcon
-                                icon={getOrganizationTypeIcon(organization.type)}
-                                strokeWidth={2}
-                                className="size-4 shrink-0"
-                            />
+                        <span className="text-base font-bold">
                             {organizationTypeLabels[organization.type]}
                         </span>
                     </div>

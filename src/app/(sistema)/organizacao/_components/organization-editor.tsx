@@ -36,13 +36,14 @@ export function OrganizationEditor({
             <Button
                 type="button"
                 variant="outline"
-                size="icon"
+                size="default"
                 aria-label={organization ? "Editar organização" : "Configurar organização"}
                 title={organization ? "Editar organização" : "Configurar organização"}
                 onClick={() => setOpen(true)}
-                className="shrink-0"
+                className="shrink-0 gap-2 w-full sm:w-fit"
             >
                 <HugeiconsIcon icon={Edit03Icon} strokeWidth={2} />
+                Editar
             </Button>
             <OrganizationDrawer
                 open={open}

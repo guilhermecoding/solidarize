@@ -5,6 +5,7 @@ import { OrganizationSection } from "@/app/(sistema)/organizacao/_components/org
 import { OrganizationSkeleton } from "@/app/(sistema)/organizacao/_components/organization-skeleton";
 import Page from "@/components/shared/page";
 import Section from "@/components/shared/section";
+import TitlePage from "@/components/title-page";
 
 export const metadata: Metadata = {
     title: "Organização",
@@ -17,7 +18,14 @@ export const metadata: Metadata = {
 export default function OrganizationPage() {
     return (
         <Page>
-            <Section className="flex flex-col gap-6">
+            <Section>
+                <TitlePage
+                    title="Organização"
+                    description="Informações da organização responsável pela plataforma."
+                />
+            </Section>
+
+            <Section className="flex flex-col gap-6 mt-12">
                 <Suspense fallback={<OrganizationSkeleton />}>
                     <OrganizationSection />
                 </Suspense>
