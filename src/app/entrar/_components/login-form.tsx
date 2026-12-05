@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
@@ -73,7 +73,13 @@ function getPasswordError(value: string): string | null {
   return null;
 }
 
-export function LoginForm({
+export function LoginForm(props: React.ComponentProps<"form">) {
+  const { bfcacheId } = useRouter();
+
+  return <LoginFormFields key={bfcacheId} {...props} />;
+}
+
+function LoginFormFields({
   className,
   ...props
 }: React.ComponentProps<"form">) {
@@ -88,7 +94,7 @@ export function LoginForm({
   const [error, setError] = useState<string | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
 
-  const { execute, isPending } = useAction(loginAction, {
+  const { execute, isPending, reset: resetAction } = useAction(loginAction, {
     onExecute: () => {
       setError(null);
     },
@@ -113,14 +119,8 @@ export function LoginForm({
     },
   });
 
-  useEffect(() => {
-    formRef.current?.reset();
-
-    function handlePageShow(event: PageTransitionEvent) {
-      if (!event.persisted) {
-        return;
-      }
-
+  const resetFormState = useCallback(
+    (formElement?: HTMLFormElement | null) => {
       setEmail("");
       setPassword("");
       setEmailTouched(false);
@@ -129,7 +129,30 @@ export function LoginForm({
       setViewPassword(false);
       setError(null);
       setIsRedirecting(false);
-      formRef.current?.reset();
+      resetAction();
+      (formElement ?? formRef.current)?.reset();
+    },
+    [resetAction]
+  );
+
+  useLayoutEffect(() => {
+    const formElement = formRef.current;
+
+    return () => {
+      // Next.js 16 Cache Components preserva rotas com <Activity>; limpa o estado ao ocultar ou sair da rota.
+      resetFormState(formElement);
+    };
+  }, [resetFormState]);
+
+  useEffect(() => {
+    formRef.current?.reset();
+
+    function handlePageShow(event: PageTransitionEvent) {
+      if (!event.persisted) {
+        return;
+      }
+
+      resetFormState();
     }
 
     window.addEventListener("pageshow", handlePageShow);
@@ -137,7 +160,7 @@ export function LoginForm({
     return () => {
       window.removeEventListener("pageshow", handlePageShow);
     };
-  }, []);
+  }, [resetFormState]);
 
   const emailError = getEmailError(email);
   const passwordError = getPasswordError(password);
