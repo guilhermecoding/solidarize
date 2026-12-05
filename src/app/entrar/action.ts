@@ -6,6 +6,7 @@ import { APIError } from "better-auth/api";
 
 import { serverFailure, serverSuccess } from "@/@types/server-response";
 import { auth } from "@/lib/auth";
+import { resolvePostLoginRedirect } from "@/lib/post-login-redirect";
 import {
     LOGIN_ACCOUNT_POLICY,
     LOGIN_IP_POLICY,
@@ -31,7 +32,7 @@ function refreshAuditFeed() {
 
 export const loginAction = actionClient
     .inputSchema(loginSchema)
-    .action(async ({ parsedInput: { email, password } }) => {
+    .action(async ({ parsedInput: { email, password, next } }) => {
         const requestHeaders = await headers();
         const { ipAddress } = extractRequestMetadata(requestHeaders);
         const normalizedEmail = email.trim().toLowerCase();
@@ -84,7 +85,14 @@ export const loginAction = actionClient
             });
             refreshAuditFeed();
 
-            return serverSuccess(undefined, "Login realizado com sucesso.");
+            const redirectTo = resolvePostLoginRedirect(next, {
+                id: result.user.id,
+                name: result.user.name,
+                role: result.user.role,
+                permission: result.user.permission,
+            });
+
+            return serverSuccess({ redirectTo }, "Login realizado com sucesso.");
         } catch (error) {
             if (error instanceof APIError) {
                 const [ipFailure, accountFailure] = await Promise.all([

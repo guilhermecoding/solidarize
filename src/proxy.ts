@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { isUserBanned } from "@/lib/member-access";
+import {
+    NEXT_QUERY_PARAM,
+    buildLoginRedirectUrl,
+    resolvePostLoginRedirect,
+} from "@/lib/post-login-redirect";
 
 const BLOCKED_AUTH_PREFIXES = [
     "/api/auth/admin",
@@ -53,15 +58,27 @@ export async function proxy(request: NextRequest) {
     const hasValidSession = Boolean(session?.user && !isUserBanned(session.user));
 
     if (isLoginRoute) {
-        if (hasValidSession) {
-            return NextResponse.redirect(new URL("/", request.url));
+        if (hasValidSession && session?.user) {
+            const redirectTo = resolvePostLoginRedirect(
+                request.nextUrl.searchParams.get(NEXT_QUERY_PARAM),
+                {
+                    id: session.user.id,
+                    name: session.user.name,
+                    role: session.user.role,
+                    permission: session.user.permission,
+                },
+            );
+
+            return NextResponse.redirect(new URL(redirectTo, request.url));
         }
 
         return NextResponse.next();
     }
 
     if (!hasValidSession) {
-        return NextResponse.redirect(new URL("/entrar", request.url));
+        return NextResponse.redirect(
+            buildLoginRedirectUrl(request.url, pathname, request.nextUrl.search),
+        );
     }
 
     return NextResponse.next();

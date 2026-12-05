@@ -17,6 +17,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { LoginCircle02Icon } from "@hugeicons/core-free-icons";
 import { loginAction } from "@/app/entrar/action";
+import {
+  DEFAULT_POST_LOGIN_PATH,
+  NEXT_QUERY_PARAM,
+} from "@/lib/post-login-redirect";
 
 function firstValidationMessage(validationErrors: unknown): string | undefined {
   if (!validationErrors || typeof validationErrors !== "object") {
@@ -62,7 +66,7 @@ export function LoginForm({
         return;
       }
 
-      router.replace("/");
+      router.replace(data.data?.redirectTo ?? DEFAULT_POST_LOGIN_PATH);
       router.refresh();
     },
     onError: ({ error: actionError }) => {
@@ -82,9 +86,13 @@ export function LoginForm({
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
+    const nextParam =
+      new URLSearchParams(window.location.search).get(NEXT_QUERY_PARAM) ?? undefined;
+
     execute({
       email: String(formData.get("email") ?? "").trim(),
       password: String(formData.get("password") ?? ""),
+      next: nextParam,
     });
   };
 
