@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAction } from "next-safe-action/hooks";
 import {
+    CircleQuestionMarkIcon,
     StarAward02Icon,
     UserIcon,
     UserQuestion01Icon,
@@ -327,7 +328,7 @@ export function WithdrawBasketDrawer({
                                         <HugeiconsIcon
                                             icon={
                                                 recipient.type === "unlisted"
-                                                    ? UserQuestion01Icon
+                                                    ? CircleQuestionMarkIcon
                                                     : UserIcon
                                             }
                                             strokeWidth={2}
@@ -356,7 +357,7 @@ export function WithdrawBasketDrawer({
                                         <span className="block text-xs font-medium text-muted-foreground">
                                             Justificativa
                                         </span>
-                                        <p className="mt-1 break-words text-foreground">
+                                        <p className="mt-1 wrap-break-word text-foreground">
                                             {justification.trim()}
                                         </p>
                                     </div>

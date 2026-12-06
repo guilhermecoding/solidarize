@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+    CircleQuestionMarkIcon,
     Search01Icon,
     Tick02Icon,
     UserIcon,
@@ -94,20 +95,20 @@ export function WithdrawBeneficiaryStep({
             >
                 {/* Opção fixa no topo: Beneficiário não listado */}
                 <div className="flex flex-col gap-3">
-                        <button
-                            type="button"
-                            role="radio"
-                            aria-checked={isUnlistedSelected}
-                            disabled={disabled}
-                            onClick={() =>
-                                onSelect(isUnlistedSelected ? { type: "none" } : { type: "unlisted" })
-                            }
-                            className={cn(
-                                "relative flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-card p-4 text-left text-card-foreground transition-all outline-none hover:border-foreground/25 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
-                                isUnlistedSelected &&
-                                    "border-emerald-500/70 bg-emerald-500/5 ring-1 ring-emerald-500/20 dark:bg-emerald-500/10",
-                            )}
-                        >
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={isUnlistedSelected}
+                        disabled={disabled}
+                        onClick={() =>
+                            onSelect(isUnlistedSelected ? { type: "none" } : { type: "unlisted" })
+                        }
+                        className={cn(
+                            "relative flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-card p-4 text-left text-card-foreground transition-all outline-none hover:border-foreground/25 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+                            isUnlistedSelected &&
+                            "border-emerald-500/70 bg-emerald-500/5 ring-1 ring-emerald-500/20 dark:bg-emerald-500/10",
+                        )}
+                    >
                         {isUnlistedSelected ? (
                             <span
                                 aria-hidden="true"
@@ -125,7 +126,7 @@ export function WithdrawBeneficiaryStep({
                                     : "bg-muted text-muted-foreground",
                             )}
                         >
-                            <HugeiconsIcon icon={UserQuestion01Icon} strokeWidth={2} className="size-5" />
+                            <HugeiconsIcon icon={CircleQuestionMarkIcon} strokeWidth={2} className="size-5" />
                         </span>
 
                         <div className="min-w-0 flex-1">
@@ -226,7 +227,7 @@ export function WithdrawBeneficiaryStep({
                                             ? "cursor-not-allowed opacity-50"
                                             : "cursor-pointer hover:border-foreground/25",
                                         isSelected &&
-                                            "border-emerald-500/70 bg-emerald-500/5 ring-1 ring-emerald-500/20 dark:bg-emerald-500/10",
+                                        "border-emerald-500/70 bg-emerald-500/5 ring-1 ring-emerald-500/20 dark:bg-emerald-500/10",
                                     )}
                                 >
                                     {isSelected ? (
