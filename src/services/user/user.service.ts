@@ -19,16 +19,19 @@ import { recordAuditLog } from "@/services/audit/audit.service";
 import { isBrazilianState } from "@/services/beneficiary/beneficiary.type";
 import {
     userGenders,
+    type ChangeOwnPasswordInput,
     type DeleteMemberInput,
     type Member,
     type MemberActor,
     type MemberCredentials,
     type MemberInput,
+    type ProfileInput,
     type SetMemberPasswordInput,
     type UpdateMemberInput,
     type UserAccess,
     type UserGender,
     type UserPermission,
+    type UserProfile,
     type UserRole,
     type WithdrawalResponsibleOption,
 } from "@/services/user/user.type";
@@ -42,7 +45,7 @@ const PASSWORD_DIGITS = "23456789";
 const PASSWORD_SYMBOLS = "!@#$%&*";
 const PASSWORD_ALL = `${PASSWORD_LOWER}${PASSWORD_UPPER}${PASSWORD_DIGITS}${PASSWORD_SYMBOLS}`;
 
-type MemberRecord = {
+type ProfileRecord = {
     id: string;
     name: string;
     email: string;
@@ -57,6 +60,9 @@ type MemberRecord = {
     city: string | null;
     state: string | null;
     sector: string | null;
+};
+
+type MemberRecord = ProfileRecord & {
     role: string | null;
     banned: boolean | null;
     banExpires: Date | null;
@@ -65,7 +71,7 @@ type MemberRecord = {
 
 const LIKE_ESCAPE = "\\";
 
-const memberSelect = {
+const profileSelect = {
     id: true,
     name: true,
     email: true,
@@ -80,6 +86,10 @@ const memberSelect = {
     city: true,
     state: true,
     sector: true,
+} as const;
+
+const memberSelect = {
+    ...profileSelect,
     role: true,
     banned: true,
     banExpires: true,
@@ -128,6 +138,192 @@ export async function listActiveAdmins(): Promise<WithdrawalResponsibleOption[]>
             role: "admin" as const,
             sector: admin.sector ?? "",
         }));
+}
+
+/**
+ * Busca os dados de perfil próprio do usuário autenticado.
+ */
+export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+    "use cache";
+    cacheTag(USER_CACHE_TAG);
+    cacheLife("minutes");
+
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: profileSelect,
+    });
+
+    return user ? toUserProfile(user) : null;
+}
+
+/**
+ * Atualiza os dados pessoais, endereço e setor do próprio usuário autenticado,
+ * sem permitir alteração de papel, acesso ou permissões.
+ */
+export async function updateMyProfile(
+    actor: MemberActor,
+    input: ProfileInput,
+): Promise<ServerResponse<UserProfile>> {
+    const current = await prisma.user.findUnique({
+        where: { id: actor.id },
+        select: profileSelect,
+    });
+
+    if (!current) {
+        return serverFailure("Usuário não encontrado.");
+    }
+
+    const prepared = prepareProfileInput(input);
+
+    if (!prepared.ok) {
+        return prepared;
+    }
+
+    const emailOwner = await findEmailOwner(prepared.email);
+
+    if (emailOwner && emailOwner.id !== current.id) {
+        return serverFailure("Este e-mail já está em uso.");
+    }
+
+    const cpfOwner = await findCpfOwner(prepared.cpf);
+
+    if (cpfOwner && cpfOwner.id !== current.id) {
+        return serverFailure("Este CPF já está em uso.");
+    }
+
+    let updated: ProfileRecord;
+
+    try {
+        updated = await prisma.user.update({
+            where: { id: current.id },
+            data: {
+                name: prepared.name,
+                email: prepared.email,
+                cpf: prepared.cpf,
+                contact: prepared.contact,
+                dateOfBirth: prepared.dateOfBirth,
+                gender: prepared.gender,
+                street: prepared.street,
+                number: prepared.number,
+                complement: prepared.complement,
+                neighborhood: prepared.neighborhood,
+                city: prepared.city,
+                state: prepared.state,
+                sector: prepared.sector,
+            },
+            select: profileSelect,
+        });
+    } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+            const target = Array.isArray(error.meta?.target)
+                ? error.meta.target.join(" ")
+                : String(error.meta?.target ?? "");
+
+            if (target.includes("email")) {
+                return serverFailure("Este e-mail já está em uso.");
+            }
+
+            if (target.includes("cpf")) {
+                return serverFailure("Este CPF já está em uso.");
+            }
+        }
+
+        throw error;
+    }
+
+    const changedFields = collectChangedProfileFields(current, prepared);
+    const requestHeaders = await headers();
+
+    await recordAuditLog({
+        action: "member.update",
+        entityType: "user",
+        entityId: current.id,
+        entityLabel: prepared.name,
+        description: `Perfil próprio de "${prepared.name}" atualizado`,
+        actorId: current.id,
+        actorName: prepared.name,
+        metadata: {
+            selfEdit: true,
+            changedFields,
+        },
+        headers: requestHeaders,
+    });
+
+    return serverSuccess(toUserProfile(updated), "Perfil atualizado com sucesso.");
+}
+
+/**
+ * Altera a própria senha do usuário autenticado após confirmar a senha atual,
+ * revogando as demais sessões ativas.
+ */
+export async function changeMyPassword(
+    actor: MemberActor,
+    input: ChangeOwnPasswordInput,
+): Promise<ServerResponse> {
+    const actorName = actor.name ?? "Usuário";
+    const authCheck = await verifyAdminPassword(
+        input.password,
+        { id: actor.id, name: actorName },
+        { failureDescription: "Senha incorreta ao alterar a própria senha" },
+    );
+
+    if (!authCheck.ok) {
+        return authCheck;
+    }
+
+    const requestHeaders = await headers();
+
+    try {
+        await auth.api.changePassword({
+            body: {
+                currentPassword: input.password,
+                newPassword: input.newPassword,
+                revokeOtherSessions: false,
+            },
+            headers: requestHeaders,
+        });
+
+        await auth.api.revokeOtherSessions({
+            headers: requestHeaders,
+        });
+    } catch (error) {
+        if (error instanceof APIError) {
+            const code = readErrorCode(error);
+
+            if (code === "INVALID_PASSWORD") {
+                return serverFailure("Senha incorreta.");
+            }
+
+            if (code === "PASSWORD_TOO_SHORT") {
+                return serverFailure("A senha deve ter pelo menos 8 caracteres.");
+            }
+
+            if (code === "PASSWORD_TOO_LONG") {
+                return serverFailure("A senha é longa demais.");
+            }
+
+            return authFailure(error, "Não foi possível alterar a senha.");
+        }
+
+        throw error;
+    }
+
+    await recordAuditLog({
+        action: "member.set_password",
+        entityType: "user",
+        entityId: actor.id,
+        entityLabel: actorName,
+        description: `Senha própria de "${actorName}" alterada e demais sessões revogadas`,
+        actorId: actor.id,
+        actorName,
+        metadata: {
+            selfChange: true,
+            sessionsRevoked: true,
+        },
+        headers: requestHeaders,
+    });
+
+    return serverSuccess(undefined, "Senha alterada com sucesso.");
 }
 
 export async function searchMembers(query: string): Promise<Member[]> {
@@ -767,7 +963,7 @@ function randomIndex(length: number): number {
     return (values[0] ?? 0) % length;
 }
 
-type PreparedMember = {
+type PreparedProfile = {
     ok: true;
     name: string;
     email: string;
@@ -782,12 +978,15 @@ type PreparedMember = {
     sector: string;
     dateOfBirth: Date;
     gender: UserGender;
+};
+
+type PreparedMember = PreparedProfile & {
     role: UserRole;
     access: UserAccess;
     permission: UserPermission;
 };
 
-function prepareMemberInput(input: MemberInput): PreparedMember | ServerFailure {
+function prepareProfileInput(input: ProfileInput): PreparedProfile | ServerFailure {
     const dateOfBirth = parseBrazilianDate(input.dateOfBirth);
 
     if (!dateOfBirth || !isBirthDateInputValid(input.dateOfBirth)) {
@@ -849,6 +1048,18 @@ function prepareMemberInput(input: MemberInput): PreparedMember | ServerFailure 
         sector,
         dateOfBirth,
         gender: toGender(input.gender),
+    };
+}
+
+function prepareMemberInput(input: MemberInput): PreparedMember | ServerFailure {
+    const profile = prepareProfileInput(input);
+
+    if (!profile.ok) {
+        return profile;
+    }
+
+    return {
+        ...profile,
         role: input.role,
         access: input.access,
         permission: input.permission,
@@ -942,7 +1153,7 @@ function toDate(value: Date | string): Date {
     return value instanceof Date ? value : new Date(value);
 }
 
-function toMember(user: MemberRecord): Member {
+function toUserProfile(user: ProfileRecord): UserProfile {
     return {
         id: user.id,
         name: user.name,
@@ -958,6 +1169,12 @@ function toMember(user: MemberRecord): Member {
         sector: user.sector ?? "",
         dateOfBirth: formatDateOfBirth(user.dateOfBirth),
         gender: toGender(user.gender),
+    };
+}
+
+function toMember(user: MemberRecord): Member {
+    return {
+        ...toUserProfile(user),
         role: user.role === "admin" ? "admin" : "member",
         access: toAccess(user.banned, user.banExpires),
         permission: user.permission === "full" ? "full" : "read",
@@ -994,9 +1211,9 @@ function authFailure(error: APIError, fallback: string): ServerFailure {
     return serverFailure(fallback);
 }
 
-function collectChangedMemberFields(
-    current: MemberRecord,
-    prepared: PreparedMember,
+function collectChangedProfileFields(
+    current: ProfileRecord,
+    prepared: PreparedProfile,
 ): string[] {
     const changed: string[] = [];
 
@@ -1013,6 +1230,16 @@ function collectChangedMemberFields(
     if ((current.sector ?? "") !== prepared.sector) changed.push("sector");
     if (formatDateOfBirth(current.dateOfBirth) !== formatDateOfBirth(prepared.dateOfBirth)) changed.push("dateOfBirth");
     if (toGender(current.gender) !== prepared.gender) changed.push("gender");
+
+    return changed;
+}
+
+function collectChangedMemberFields(
+    current: MemberRecord,
+    prepared: PreparedMember,
+): string[] {
+    const changed = collectChangedProfileFields(current, prepared);
+
     if ((current.role === "admin" ? "admin" : "member") !== prepared.role) changed.push("role");
     if (toAccess(current.banned, current.banExpires) !== prepared.access) changed.push("access");
     if ((current.permission === "full" ? "full" : "read") !== prepared.permission) changed.push("permission");

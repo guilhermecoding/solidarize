@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Add01Icon, ArrowLeft01Icon, ArrowRight01Icon, Edit03Icon, Search01Icon, SearchAlertIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowLeft01Icon, ArrowRight01Icon, Edit03Icon, Search01Icon, SearchAlertIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { searchMembersAction } from "@/app/(sistema)/membros/action";
 import { MemberCredentialsDialog } from "@/app/(sistema)/membros/_components/member-credentials-dialog";
 import { MemberDrawer } from "@/app/(sistema)/membros/_components/member-drawer";
+import { ProfileDrawer } from "@/components/shared/profile-drawer";
 import { ResultDialog } from "@/components/shared/result-dialog";
 import { notify } from "@/lib/notify";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +59,7 @@ export function MembersPanel({
     const [pageQuery, setPageQuery] = useState("");
     const [results, setResults] = useState(members);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [profileOpen, setProfileOpen] = useState(false);
     const [editing, setEditing] = useState<Member | null>(null);
     const [credentials, setCredentials] = useState<CredentialsDialogState | null>(null);
     const [credentialsOpen, setCredentialsOpen] = useState(false);
@@ -71,6 +73,10 @@ export function MembersPanel({
     }
 
     const displayedMembers = trimmedQuery ? results : members;
+    const currentUserProfile =
+        displayedMembers.find((item) => item.id === currentUserId)
+        ?? members.find((item) => item.id === currentUserId)
+        ?? null;
     const pageCount = Math.max(1, Math.ceil(displayedMembers.length / PAGE_SIZE));
     const currentPage = Math.min(page, pageCount);
     const pageMembers = displayedMembers.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -226,15 +232,30 @@ export function MembersPanel({
                                         </TableCell>
                                         {canWrite ? (
                                             <TableCell>
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="text-muted-foreground hover:text-foreground"
-                                                    onClick={() => openEdit(member)}
-                                                >
-                                                    <HugeiconsIcon icon={Edit03Icon} strokeWidth={2} className="size-5" />
-                                                </Button>
+                                                {member.id === currentUserId ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        aria-label="Meu Perfil"
+                                                        title="Meu Perfil"
+                                                        className="text-muted-foreground hover:text-foreground"
+                                                        onClick={() => setProfileOpen(true)}
+                                                    >
+                                                        <HugeiconsIcon icon={UserCircleIcon} strokeWidth={2} className="size-5" />
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        aria-label={`Editar ${member.name}`}
+                                                        className="text-muted-foreground hover:text-foreground"
+                                                        onClick={() => openEdit(member)}
+                                                    >
+                                                        <HugeiconsIcon icon={Edit03Icon} strokeWidth={2} className="size-5" />
+                                                    </Button>
+                                                )}
                                             </TableCell>
                                         ) : null}
                                     </TableRow>
@@ -280,6 +301,14 @@ export function MembersPanel({
                 onOpenChange={handleDrawerOpenChange}
                 onCreated={handleCreated}
                 onUpdated={handleUpdated}
+            />
+            <ProfileDrawer
+                open={profileOpen}
+                onOpenChange={setProfileOpen}
+                initialProfile={currentUserProfile}
+                initialNeighborhoods={initialNeighborhoods}
+                initialCities={initialCities}
+                initialSectors={initialSectors}
             />
             <ResultDialog
                 status="success"

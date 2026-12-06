@@ -35,6 +35,10 @@ type AdminPasswordDialogProps = {
     open: boolean;
     /** Recebe o próximo estado de abertura. O X também dispara este callback. */
     onOpenChange: (open: boolean) => void;
+    /** Título do diálogo. */
+    title?: string;
+    /** Mensagem de instrução exibida ao usuário. */
+    prompt?: string;
     /**
      * Confere a senha e executa a ação protegida.
      * @param password - Senha digitada pelo administrador.
@@ -71,6 +75,8 @@ export function AdminPasswordDialog(props: AdminPasswordDialogProps) {
 function AdminPasswordDialogSession({
     open,
     onOpenChange,
+    title = "Senha de administrador",
+    prompt = PASSWORD_PROMPT,
     onConfirm,
     onSuccess,
 }: AdminPasswordDialogProps) {
@@ -110,8 +116,8 @@ function AdminPasswordDialogSession({
         <SystemDialog
             open={open}
             onOpenChange={onOpenChange}
-            title="Senha de administrador"
-            description={PASSWORD_PROMPT}
+            title={title}
+            description={prompt}
             disablePointerDismissal
             actions={
                 <Button
@@ -131,7 +137,7 @@ function AdminPasswordDialogSession({
                         <HugeiconsIcon icon={CircleUnlock01Icon} strokeWidth={1.5} className="size-12" />
                     </div>
                 </div>
-                <p className="text-center text-muted-foreground text-lg font-medium">{PASSWORD_PROMPT}</p>
+                <p className="text-center text-muted-foreground text-lg font-medium">{prompt}</p>
                 <Input
                     name="password"
                     type={passwordVisible ? "text" : "password"}

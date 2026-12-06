@@ -105,3 +105,12 @@ export type WithdrawalResponsibleOption = {
     role: UserRole;
     sector: string;
 };
+
+export type UserProfile = Omit<Member, "role" | "access" | "permission">;
+
+export type ProfileInput = Omit<MemberInput, "role" | "access" | "permission">;
+
+export type ChangeOwnPasswordInput = {
+    password: string;
+    newPassword: string;
+};

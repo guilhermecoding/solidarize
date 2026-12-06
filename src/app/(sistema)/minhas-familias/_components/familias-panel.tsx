@@ -5,8 +5,7 @@ import Link from "next/link";
 import {
     ArrowLeft01Icon,
     ArrowRight01Icon,
-    Search01Icon,
-    SearchAlertIcon,
+    Search01Icon, UserRoundXIcon
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -86,9 +85,9 @@ export function FamiliasPanel({ families }: FamiliasPanelProps) {
             ) : null}
 
             {pageFamilies.length === 0 ? (
-                <div className="flex flex-col items-center gap-4 rounded-xl border bg-background py-12 text-center text-muted-foreground">
-                    <HugeiconsIcon icon={SearchAlertIcon} strokeWidth={2} className="size-10 md:size-12" />
-                    <span className="text-sm font-medium md:text-lg">
+                <div className="flex flex-col items-center gap-4 py-12 text-center text-muted-foreground">
+                    <HugeiconsIcon icon={UserRoundXIcon} strokeWidth={2} className="size-18" />
+                    <span className="font-medium text-lg">
                         {families.length === 0
                             ? "Nenhuma família vinculada a você"
                             : "Nenhuma família encontrada"}
