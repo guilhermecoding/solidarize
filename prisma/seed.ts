@@ -90,6 +90,7 @@ async function main() {
     const neighborhood = process.env.PRIMARY_USER_NEIGHBORHOOD?.trim();
     const city = process.env.PRIMARY_USER_CITY?.trim();
     const state = process.env.PRIMARY_USER_STATE?.trim();
+    const sector = process.env.PRIMARY_USER_SECTOR?.trim();
 
     await auth.api.createUser({
         body: {
@@ -109,6 +110,7 @@ async function main() {
                 ...(neighborhood ? { neighborhood } : {}),
                 ...(city ? { city } : {}),
                 ...(state ? { state } : {}),
+                ...(sector ? { sector } : {}),
             },
         },
     });

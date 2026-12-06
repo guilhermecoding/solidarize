@@ -21,6 +21,7 @@ export function MembersTableSkeleton() {
                         <TableRow className="hover:bg-transparent">
                             <TableHead>Nome</TableHead>
                             <TableHead>CPF</TableHead>
+                            <TableHead>Setor</TableHead>
                             <TableHead>Papel</TableHead>
                             <TableHead>Acesso</TableHead>
                             <TableHead>Permissão</TableHead>
@@ -32,6 +33,7 @@ export function MembersTableSkeleton() {
                             <TableRow key={index} className="odd:bg-background even:bg-muted/50">
                                 <TableCell><Skeleton className="h-4 w-40" /></TableCell>
                                 <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                                <TableCell><Skeleton className="h-4 w-28" /></TableCell>
                                 <TableCell><Skeleton className="h-6 w-28 rounded-full" /></TableCell>
                                 <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
                                 <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>

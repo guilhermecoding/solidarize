@@ -52,6 +52,7 @@ export type Member = {
     neighborhood: string;
     city: string;
     state: string;
+    sector: string;
     dateOfBirth: string;
     gender: UserGender;
     role: UserRole;
@@ -70,6 +71,7 @@ export type MemberInput = {
     neighborhood: string;
     city: string;
     state: string;
+    sector: string;
     dateOfBirth: string;
     gender: UserGender;
     role: UserRole;

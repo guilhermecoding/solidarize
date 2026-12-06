@@ -6,6 +6,7 @@ import { serverFailure, serverSuccess, type ServerFailure, type ServerResponse }
 import { Prisma } from "@/generated/prisma/client";
 import { beneficiaryFormSchema } from "@/app/(sistema)/beneficiarios/schema";
 import prisma from "@/lib/prisma";
+import { normalizeSearchKey } from "@/lib/utils";
 import { formatContact, normalizeContact } from "@/lib/validate-contact";
 import { formatCpf, normalizeCpf } from "@/lib/validate-cpf";
 import { formatDateOfBirth, parseBrazilianDate } from "@/lib/validate-date-of-birth";
@@ -342,9 +343,12 @@ export async function searchBeneficiaries(query: string): Promise<BeneficiaryRec
 }
 
 /**
- * Lista os bairros mais frequentes já cadastrados para pré-busca instantânea nos formulários.
+ * Lista os bairros e cidades mais frequentes já cadastrados para pré-busca instantânea nos formulários.
  */
-export async function listInitialNeighborhoods(limit = 5): Promise<string[]> {
+export async function listInitialPlaces(limit = 5): Promise<{
+    neighborhoods: string[];
+    cities: string[];
+}> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
     cacheTag(USER_CACHE_TAG);
@@ -352,41 +356,75 @@ export async function listInitialNeighborhoods(limit = 5): Promise<string[]> {
 
     const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
 
-    const rows = await prisma.$queryRaw<Array<{ value: string }>>`
-        WITH all_neighborhoods AS (
-            SELECT trim(b.neighborhood) AS value
+    const rows = await prisma.$queryRaw<Array<{ kind: "neighborhood" | "city"; value: string }>>`
+        WITH raw_places AS (
+            SELECT 'neighborhood'::text AS kind, btrim(b.neighborhood) AS value
             FROM "public"."beneficiary" b
-            WHERE b.neighborhood IS NOT NULL
-              AND trim(b.neighborhood) <> ''
+            WHERE btrim(b.neighborhood) <> ''
             UNION ALL
-            SELECT trim(m.neighborhood) AS value
+            SELECT 'neighborhood'::text AS kind, btrim(m.neighborhood) AS value
             FROM "public"."family_member" m
-            WHERE m.neighborhood IS NOT NULL
-              AND trim(m.neighborhood) <> ''
+            WHERE btrim(m.neighborhood) <> ''
             UNION ALL
-            SELECT trim(u.neighborhood) AS value
+            SELECT 'neighborhood'::text AS kind, btrim(u.neighborhood) AS value
             FROM "system-auth"."user" u
-            WHERE u.neighborhood IS NOT NULL
-              AND trim(u.neighborhood) <> ''
-        )
-        SELECT value
-        FROM (
+            WHERE btrim(u.neighborhood) <> ''
+            UNION ALL
+            SELECT 'city'::text AS kind, btrim(b.city) AS value
+            FROM "public"."beneficiary" b
+            WHERE btrim(b.city) <> ''
+            UNION ALL
+            SELECT 'city'::text AS kind, btrim(m.city) AS value
+            FROM "public"."family_member" m
+            WHERE btrim(m.city) <> ''
+            UNION ALL
+            SELECT 'city'::text AS kind, btrim(u.city) AS value
+            FROM "system-auth"."user" u
+            WHERE btrim(u.city) <> ''
+        ),
+        grouped AS (
             SELECT
+                kind,
                 value,
-                count(*) AS freq,
-                row_number() OVER (
-                    PARTITION BY "system-auth".immutable_unaccent(lower(value))
-                    ORDER BY count(*) DESC, value ASC
-                ) AS rn
-            FROM all_neighborhoods
-            GROUP BY value
-        ) ranked
-        WHERE rn = 1
-        ORDER BY freq DESC, value ASC
-        LIMIT ${safeLimit}
+                "system-auth".immutable_unaccent(lower(value)) AS norm,
+                count(*) AS variant_freq
+            FROM raw_places
+            GROUP BY kind, value
+        ),
+        deduped AS (
+            SELECT
+                kind,
+                value,
+                sum(variant_freq) OVER (PARTITION BY kind, norm) AS total_freq,
+                row_number() OVER (PARTITION BY kind, norm ORDER BY variant_freq DESC, value ASC) AS variant_rn
+            FROM grouped
+        ),
+        top_per_kind AS (
+            SELECT
+                kind,
+                value,
+                row_number() OVER (PARTITION BY kind ORDER BY total_freq DESC, value ASC) AS kind_rn
+            FROM deduped
+            WHERE variant_rn = 1
+        )
+        SELECT kind, value
+        FROM top_per_kind
+        WHERE kind_rn <= ${safeLimit}
+        ORDER BY kind, kind_rn ASC
     `;
 
-    return rows.map((row) => row.value);
+    const neighborhoods: string[] = [];
+    const cities: string[] = [];
+
+    for (const row of rows) {
+        if (row.kind === "neighborhood") {
+            neighborhoods.push(row.value);
+        } else {
+            cities.push(row.value);
+        }
+    }
+
+    return { neighborhoods, cities };
 }
 
 /**
@@ -397,13 +435,25 @@ export async function searchBeneficiaryPlaces(
     field: "neighborhood" | "city",
     query: string,
 ): Promise<string[]> {
+    const normalizedKey = normalizeSearchKey(query);
+
+    if (!normalizedKey) {
+        return [];
+    }
+
+    return searchBeneficiaryPlacesCached(field, normalizedKey);
+}
+
+async function searchBeneficiaryPlacesCached(
+    field: "neighborhood" | "city",
+    normalizedKey: string,
+): Promise<string[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
     cacheTag(USER_CACHE_TAG);
     cacheLife("minutes");
 
-    const normalized = query.trim().replace(/\s+/g, " ");
-    const words = normalized.split(" ").filter(Boolean);
+    const words = normalizedKey.split(" ").filter(Boolean);
 
     if (words.length === 0) {
         return [];
@@ -425,47 +475,53 @@ export async function searchBeneficiaryPlaces(
         words.map((word) => placeLike(userCol, word)),
         " AND ",
     );
-    const prefixPattern = Prisma.sql`("system-auth".immutable_unaccent(lower(${escapeLike(normalized)})) || '%')`;
+    const prefixPattern = Prisma.sql`("system-auth".immutable_unaccent(lower(${escapeLike(normalizedKey)})) || '%')`;
 
     const rows = await prisma.$queryRaw<Array<{ value: string }>>`
         WITH matches AS (
-            SELECT trim(${beneficiaryCol}) AS value
+            SELECT btrim(${beneficiaryCol}) AS value
             FROM "public"."beneficiary" b
             WHERE ${beneficiaryCol} IS NOT NULL
-              AND trim(${beneficiaryCol}) <> ''
+              AND btrim(${beneficiaryCol}) <> ''
               AND ${beneficiaryMatches}
             UNION ALL
-            SELECT trim(${memberCol}) AS value
+            SELECT btrim(${memberCol}) AS value
             FROM "public"."family_member" m
             WHERE ${memberCol} IS NOT NULL
-              AND trim(${memberCol}) <> ''
+              AND btrim(${memberCol}) <> ''
               AND ${memberMatches}
             UNION ALL
-            SELECT trim(${userCol}) AS value
+            SELECT btrim(${userCol}) AS value
             FROM "system-auth"."user" u
             WHERE ${userCol} IS NOT NULL
-              AND trim(${userCol}) <> ''
+              AND btrim(${userCol}) <> ''
               AND ${userMatches}
-        )
-        SELECT value
-        FROM (
+        ),
+        grouped AS (
             SELECT
                 value,
-                count(*) AS freq,
-                row_number() OVER (
-                    PARTITION BY "system-auth".immutable_unaccent(lower(value))
-                    ORDER BY count(*) DESC, value ASC
-                ) AS rn
+                "system-auth".immutable_unaccent(lower(value)) AS norm,
+                count(*) AS variant_freq
             FROM matches
             GROUP BY value
-        ) ranked
+        ),
+        deduped AS (
+            SELECT
+                value,
+                norm,
+                sum(variant_freq) OVER (PARTITION BY norm) AS total_freq,
+                row_number() OVER (PARTITION BY norm ORDER BY variant_freq DESC, value ASC) AS rn
+            FROM grouped
+        )
+        SELECT value
+        FROM deduped
         WHERE rn = 1
         ORDER BY
             CASE
-                WHEN "system-auth".immutable_unaccent(lower(value)) LIKE ${prefixPattern} ESCAPE ${LIKE_ESCAPE} THEN 0
+                WHEN norm LIKE ${prefixPattern} ESCAPE ${LIKE_ESCAPE} THEN 0
                 ELSE 1
             END,
-            freq DESC,
+            total_freq DESC,
             value ASC
         LIMIT 10
     `;

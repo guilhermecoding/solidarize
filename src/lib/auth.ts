@@ -85,6 +85,11 @@ export const auth = betterAuth({
                 required: false,
                 input: false,
             },
+            sector: {
+                type: "string",
+                required: false,
+                input: false,
+            },
             permission: {
                 type: "string",
                 required: true,

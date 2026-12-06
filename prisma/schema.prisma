@@ -29,6 +29,7 @@ model User {
   neighborhood  String?
   city          String?
   state         String?
+  sector        String?
   role          String    @default("member")
   permission    String    @default("read")
   banned        Boolean   @default(false)

@@ -15,11 +15,13 @@ export function BeneficiaryEditor({
     beneficiary,
     assistants,
     initialNeighborhoods,
+    initialCities,
     canWrite: initialCanWrite,
 }: {
     beneficiary: BeneficiaryRecord;
     assistants: BeneficiaryAssistantRecord[];
     initialNeighborhoods: string[];
+    initialCities: string[];
     canWrite: boolean;
 }) {
     const router = useRouter();
@@ -43,6 +45,7 @@ export function BeneficiaryEditor({
                 beneficiary={beneficiary}
                 assistants={assistants}
                 initialNeighborhoods={initialNeighborhoods}
+                initialCities={initialCities}
                 onOpenChange={setOpen}
                 onSaved={(message) => {
                     setOpen(false);

@@ -1,13 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useAction } from "next-safe-action/hooks";
-import { createMemberAction, deleteMemberAction, setMemberPasswordAction, updateMemberAction } from "@/app/(sistema)/membros/action";
+import {
+    createMemberAction,
+    deleteMemberAction,
+    searchMemberSectorsAction,
+    setMemberPasswordAction,
+    updateMemberAction,
+} from "@/app/(sistema)/membros/action";
 import { MemberDangerZoneDialog } from "@/app/(sistema)/membros/_components/member-danger-zone-dialog";
 import { MemberPasswordDialog } from "@/app/(sistema)/membros/_components/member-password-dialog";
 import { AdminPasswordDialog } from "@/components/shared/admin-password-dialog";
+import { AutocompleteField } from "@/components/shared/autocomplete-field";
 import { PlaceAutocompleteField } from "@/components/shared/place-autocomplete-field";
 import { ResultDialog } from "@/components/shared/result-dialog";
 import { memberFormSchema, type MemberFormValues } from "@/app/(sistema)/membros/schema";
@@ -69,7 +76,7 @@ import {
 } from "@/services/user/user.type";
 import SeparatorSection from "@/components/separator-section";
 import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
-import { BirthdayCakeIcon, Call02Icon, IdCardIcon, Key01Icon, Location01Icon, Mail02Icon, PowerIcon, SquareLock01Icon, StarAward02Icon, UserCircleIcon, UserRemove01Icon, VenusAndMarsIcon } from "@hugeicons/core-free-icons";
+import { BirthdayCakeIcon, Briefcase01Icon, Call02Icon, IdCardIcon, Key01Icon, Location01Icon, Mail02Icon, PowerIcon, SquareLock01Icon, StarAward02Icon, UserCircleIcon, UserRemove01Icon, VenusAndMarsIcon } from "@hugeicons/core-free-icons";
 
 const takenFieldMessages = {
     "Este CPF já está em uso.": {
@@ -93,6 +100,7 @@ const emptyMemberFormValues: MemberFormValues = {
     neighborhood: "",
     city: "",
     state: "",
+    sector: "",
     dateOfBirth: "",
     gender: "unspecified",
     role: "member",
@@ -104,6 +112,8 @@ type MemberDrawerProps = {
     open: boolean;
     member: Member | null;
     initialNeighborhoods: string[];
+    initialCities: string[];
+    initialSectors: string[];
     currentUserId: string;
     onOpenChange: (open: boolean) => void;
     onCreated: (credentials: MemberCredentials, message: string) => void;
@@ -114,6 +124,8 @@ export function MemberDrawer({
     open,
     member,
     initialNeighborhoods,
+    initialCities,
+    initialSectors,
     currentUserId,
     onOpenChange,
     onCreated,
@@ -173,6 +185,8 @@ export function MemberDrawer({
             key={member?.id ?? "new"}
             member={member}
             initialNeighborhoods={initialNeighborhoods}
+            initialCities={initialCities}
+            initialSectors={initialSectors}
             surface={isMobile ? "drawer" : "dialog"}
             canChangePassword={canChangePassword}
             canDelete={canDelete}
@@ -308,6 +322,8 @@ export function MemberDrawer({
 function MemberForm({
     member,
     initialNeighborhoods,
+    initialCities,
+    initialSectors,
     surface,
     canChangePassword,
     canDelete,
@@ -318,6 +334,8 @@ function MemberForm({
 }: {
     member: Member | null;
     initialNeighborhoods: string[];
+    initialCities: string[];
+    initialSectors: string[];
     surface: "drawer" | "dialog";
     canChangePassword: boolean;
     canDelete: boolean;
@@ -328,6 +346,10 @@ function MemberForm({
 }) {
     const [takenField, setTakenField] = useState<"cpf" | "email" | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const handleSearchSectors = useCallback(async (query: string) => {
+        const result = await searchMemberSectorsAction({ query });
+        return result?.data ?? [];
+    }, []);
 
     function showActionError(message: string) {
         const taken = takenFieldMessages[message as keyof typeof takenFieldMessages];
@@ -542,6 +564,7 @@ function MemberForm({
                                     placeField="neighborhood"
                                     label="Bairro"
                                     placeholder="Ex: Centro"
+                                    maxLength={100}
                                     attempts={submissionAttempts}
                                     initialSuggestions={initialNeighborhoods}
                                     helperText="Pré-busca disponível"
@@ -556,7 +579,10 @@ function MemberForm({
                                     placeField="city"
                                     label="Cidade"
                                     placeholder="Ex: Uberlândia"
+                                    maxLength={100}
                                     attempts={submissionAttempts}
+                                    initialSuggestions={initialCities}
+                                    helperText="Pré-busca disponível"
                                     required
                                 />
                             )}
@@ -577,6 +603,25 @@ function MemberForm({
                             )}
                         </form.Field>
                     </div>
+
+                    <SeparatorSection title="Atribuição" />
+
+                    <form.Field name="sector">
+                        {(field) => (
+                            <AutocompleteField
+                                field={field}
+                                label="Setor"
+                                placeholder="Ex: Logística"
+                                maxLength={100}
+                                attempts={submissionAttempts}
+                                initialSuggestions={initialSectors}
+                                helperText="Pré-busca disponível"
+                                onSearch={handleSearchSectors}
+                                icon={Briefcase01Icon}
+                                required
+                            />
+                        )}
+                    </form.Field>
 
                     <SeparatorSection title="Permissões" />
 
@@ -900,6 +945,7 @@ function toFormValues(member: Member): MemberFormValues {
         neighborhood: member.neighborhood,
         city: member.city,
         state: member.state,
+        sector: member.sector,
         dateOfBirth: member.dateOfBirth,
         gender: member.gender,
         role: member.role,

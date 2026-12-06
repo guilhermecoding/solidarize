@@ -107,6 +107,7 @@ type BeneficiaryDrawerProps = {
     beneficiary: BeneficiaryRecord | null;
     assistants: BeneficiaryAssistantRecord[];
     initialNeighborhoods: string[];
+    initialCities: string[];
     onOpenChange: (open: boolean) => void;
     onSaved: (message: string) => void;
     onDeleted: () => void;
@@ -117,6 +118,7 @@ export function BeneficiaryDrawer({
     beneficiary,
     assistants,
     initialNeighborhoods,
+    initialCities,
     onOpenChange,
     onSaved,
     onDeleted,
@@ -165,6 +167,7 @@ export function BeneficiaryDrawer({
             beneficiary={beneficiary}
             assistants={assistants}
             initialNeighborhoods={initialNeighborhoods}
+            initialCities={initialCities}
             surface={isMobile ? "drawer" : "dialog"}
             onRequestDelete={() => setConfirmOpen(true)}
             onOpenAssistants={(selectedIds, confirm) => {
@@ -407,6 +410,7 @@ function BeneficiaryForm({
     beneficiary,
     assistants,
     initialNeighborhoods,
+    initialCities,
     surface,
     onRequestDelete,
     onOpenAssistants,
@@ -416,6 +420,7 @@ function BeneficiaryForm({
     beneficiary: BeneficiaryRecord | null;
     assistants: BeneficiaryAssistantRecord[];
     initialNeighborhoods: string[];
+    initialCities: string[];
     surface: "drawer" | "dialog";
     onRequestDelete: () => void;
     onOpenAssistants: (selectedIds: string[], confirm: (ids: string[]) => void) => void;
@@ -801,6 +806,8 @@ function BeneficiaryForm({
                                             label="Cidade"
                                             placeholder="Ex: Uberlândia"
                                             attempts={submissionAttempts}
+                                            initialSuggestions={initialCities}
+                                            helperText="Pré-busca disponível"
                                             required
                                         />
                                     )}
@@ -986,6 +993,7 @@ function BeneficiaryForm({
                                                 attempts={submissionAttempts}
                                                 takenCpf={takenCpf}
                                                 initialNeighborhoods={initialNeighborhoods}
+                                                initialCities={initialCities}
                                                 onEditCpf={(value) => {
                                                     setTakenCpf((cpf) => cpf === normalizeCpf(value) || cpf === "*" ? null : cpf);
                                                 }}
@@ -1074,6 +1082,7 @@ function FamilyMemberCard({
     attempts,
     takenCpf,
     initialNeighborhoods,
+    initialCities,
     onEditCpf,
     onRemove,
     membersField,
@@ -1084,6 +1093,7 @@ function FamilyMemberCard({
     attempts: number;
     takenCpf: string | null;
     initialNeighborhoods: string[];
+    initialCities: string[];
     onEditCpf: (value: string) => void;
     onRemove: () => void;
     membersField: {
@@ -1194,6 +1204,7 @@ function FamilyMemberCard({
                     attempts={attempts}
                     takenCpf={takenCpf}
                     initialNeighborhoods={initialNeighborhoods}
+                    initialCities={initialCities}
                     onEditCpf={onEditCpf}
                     member={member}
                     membersField={membersField}
@@ -1227,6 +1238,7 @@ function FamilyMemberFields({
     attempts,
     takenCpf,
     initialNeighborhoods,
+    initialCities,
     onEditCpf,
     member,
     membersField,
@@ -1236,6 +1248,7 @@ function FamilyMemberFields({
     attempts: number;
     takenCpf: string | null;
     initialNeighborhoods: string[];
+    initialCities: string[];
     onEditCpf: (value: string) => void;
     member: FamilyMemberFormValues;
     membersField: {
@@ -1423,6 +1436,8 @@ function FamilyMemberFields({
                             label="Cidade"
                             placeholder="Ex: São Paulo"
                             attempts={attempts}
+                            initialSuggestions={initialCities}
+                            helperText="Pré-busca disponível"
                         />
                     )}
                 </form.Field>

@@ -51,6 +51,11 @@ export const memberFormSchema = z.object({
         .string()
         .trim()
         .refine((value) => brazilianStates.some((uf) => uf === value), "Selecione a UF."),
+    sector: z
+        .string()
+        .trim()
+        .min(2, "Informe o setor.")
+        .max(100, "O setor deve ter no máximo 100 caracteres."),
     dateOfBirth: z
         .string()
         .trim()
@@ -67,6 +72,10 @@ export const updateMemberSchema = memberFormSchema.extend({
 
 export const searchMembersSchema = z.object({
     query: z.string().trim().min(1).max(120),
+});
+
+export const searchMemberSectorsSchema = z.object({
+    query: z.string().trim().min(1).max(100),
 });
 
 export const deleteMemberSchema = z.object({

@@ -11,11 +11,8 @@ import prisma from "@/lib/prisma";
 import { ADDRESS_COMPLEMENT_MAX_LENGTH, isValidAddressNumber } from "@/lib/validate-address";
 import { formatContact, normalizeContact } from "@/lib/validate-contact";
 import { formatCpf, normalizeCpf } from "@/lib/validate-cpf";
-import {
-    formatDateOfBirth,
-    isBirthDateInputValid,
-    parseBrazilianDate,
-} from "@/lib/validate-date-of-birth";
+import { formatDateOfBirth, isBirthDateInputValid, parseBrazilianDate } from "@/lib/validate-date-of-birth";
+import { normalizeSearchKey } from "@/lib/utils";
 import { verifyAdminPassword } from "@/lib/verify-admin-password";
 import { recordAuditLog } from "@/services/audit/audit.service";
 import { isBrazilianState } from "@/services/beneficiary/beneficiary.type";
@@ -57,6 +54,7 @@ type MemberRecord = {
     neighborhood: string | null;
     city: string | null;
     state: string | null;
+    sector: string | null;
     role: string | null;
     banned: boolean | null;
     banExpires: Date | null;
@@ -79,6 +77,7 @@ const memberSelect = {
     neighborhood: true,
     city: true,
     state: true,
+    sector: true,
     role: true,
     banned: true,
     banExpires: true,
@@ -132,6 +131,7 @@ export async function searchMembers(query: string): Promise<Member[]> {
             neighborhood,
             city,
             state,
+            sector,
             role,
             banned,
             "banExpires",
@@ -142,6 +142,111 @@ export async function searchMembers(query: string): Promise<Member[]> {
     `;
 
     return users.map((user) => toMember(normalizeMemberRecord(user)));
+}
+
+export async function listInitialMemberSectors(limit = 5): Promise<string[]> {
+    "use cache";
+    cacheTag(USER_CACHE_TAG);
+    cacheLife("minutes");
+
+    const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+
+    const rows = await prisma.$queryRaw<Array<{ value: string }>>`
+        WITH grouped AS (
+            SELECT
+                btrim(u.sector) AS value,
+                "system-auth".immutable_unaccent(lower(btrim(u.sector))) AS norm,
+                count(*) AS variant_freq
+            FROM "system-auth"."user" u
+            WHERE btrim(u.sector) <> ''
+            GROUP BY btrim(u.sector)
+        ),
+        deduped AS (
+            SELECT
+                value,
+                sum(variant_freq) OVER (PARTITION BY norm) AS total_freq,
+                row_number() OVER (PARTITION BY norm ORDER BY variant_freq DESC, value ASC) AS rn
+            FROM grouped
+        )
+        SELECT value
+        FROM deduped
+        WHERE rn = 1
+        ORDER BY total_freq DESC, value ASC
+        LIMIT ${safeLimit}
+    `;
+
+    return rows.map((row) => row.value);
+}
+
+/**
+ * Busca setores distintos já cadastrados em membros para sugestão em formulário,
+ * ignorando acentuação e diferença entre maiúsculas e minúsculas.
+ */
+export async function searchMemberSectors(query: string): Promise<string[]> {
+    const normalizedKey = normalizeSearchKey(query);
+
+    if (!normalizedKey) {
+        return [];
+    }
+
+    return searchMemberSectorsCached(normalizedKey);
+}
+
+async function searchMemberSectorsCached(normalizedKey: string): Promise<string[]> {
+    "use cache";
+    cacheTag(USER_CACHE_TAG);
+    cacheLife("minutes");
+
+    const words = normalizedKey.split(" ").filter(Boolean);
+
+    if (words.length === 0) {
+        return [];
+    }
+
+    const sectorMatches = Prisma.join(
+        words.map(sectorWordClause),
+        " AND ",
+    );
+    const prefixPattern = Prisma.sql`("system-auth".immutable_unaccent(lower(${escapeLike(normalizedKey)})) || '%')`;
+
+    const rows = await prisma.$queryRaw<Array<{ value: string }>>`
+        WITH matches AS (
+            SELECT btrim(u.sector) AS value
+            FROM "system-auth"."user" u
+            WHERE u.sector IS NOT NULL
+              AND btrim(u.sector) <> ''
+              AND ${sectorMatches}
+        ),
+        grouped AS (
+            SELECT
+                value,
+                "system-auth".immutable_unaccent(lower(value)) AS norm,
+                count(*) AS variant_freq
+            FROM matches
+            GROUP BY value
+        ),
+        deduped AS (
+            SELECT
+                value,
+                norm,
+                sum(variant_freq) OVER (PARTITION BY norm) AS total_freq,
+                row_number() OVER (PARTITION BY norm ORDER BY variant_freq DESC, value ASC) AS rn
+            FROM grouped
+        )
+        SELECT value
+        FROM deduped
+        WHERE rn = 1
+        ORDER BY
+            CASE
+                WHEN norm LIKE ${prefixPattern} ESCAPE ${LIKE_ESCAPE} THEN 0
+                ELSE 1
+            END,
+            total_freq DESC,
+            value ASC
+        LIMIT 10
+    `;
+
+    return rows.map((row) => row.value);
 }
 
 export async function createMember(
@@ -188,6 +293,7 @@ export async function createMember(
                     neighborhood: prepared.neighborhood,
                     city: prepared.city,
                     state: prepared.state,
+                    sector: prepared.sector,
                     permission: prepared.permission,
                 },
             },
@@ -219,6 +325,7 @@ export async function createMember(
                             role: prepared.role,
                             permission: prepared.permission,
                             access: "active",
+                            sector: prepared.sector,
                         },
                         headers: requestHeaders,
                     });
@@ -252,6 +359,7 @@ export async function createMember(
             role: prepared.role,
             permission: prepared.permission,
             access: prepared.access,
+            sector: prepared.sector,
         },
         headers: requestHeaders,
     });
@@ -335,6 +443,7 @@ export async function updateMember(
                     neighborhood: prepared.neighborhood,
                     city: prepared.city,
                     state: prepared.state,
+                    sector: prepared.sector,
                     permission: prepared.permission,
                 },
             },
@@ -637,6 +746,7 @@ type PreparedMember = {
     neighborhood: string;
     city: string;
     state: string;
+    sector: string;
     dateOfBirth: Date;
     gender: UserGender;
     role: UserRole;
@@ -657,6 +767,7 @@ function prepareMemberInput(input: MemberInput): PreparedMember | ServerFailure 
     const neighborhood = input.neighborhood.trim();
     const city = input.city.trim();
     const state = input.state.trim();
+    const sector = input.sector.trim();
 
     if (street.length < 2) {
         return serverFailure("Informe a rua.");
@@ -682,6 +793,14 @@ function prepareMemberInput(input: MemberInput): PreparedMember | ServerFailure 
         return serverFailure("Selecione a UF.");
     }
 
+    if (sector.length < 2) {
+        return serverFailure("Informe o setor.");
+    }
+
+    if (sector.length > 100) {
+        return serverFailure("O setor deve ter no máximo 100 caracteres.");
+    }
+
     return {
         ok: true,
         name: input.name.trim(),
@@ -694,6 +813,7 @@ function prepareMemberInput(input: MemberInput): PreparedMember | ServerFailure 
         neighborhood,
         city,
         state,
+        sector,
         dateOfBirth,
         gender: toGender(input.gender),
         role: input.role,
@@ -749,6 +869,10 @@ function nameWordClause(word: string) {
     return Prisma.sql`"system-auth".immutable_unaccent(lower(name)) LIKE ('%' || "system-auth".immutable_unaccent(lower(${escapeLike(word)})) || '%') ESCAPE ${LIKE_ESCAPE}`;
 }
 
+function sectorWordClause(word: string) {
+    return Prisma.sql`"system-auth".immutable_unaccent(lower(u.sector)) LIKE ('%' || "system-auth".immutable_unaccent(lower(${escapeLike(word)})) || '%') ESCAPE ${LIKE_ESCAPE}`;
+}
+
 function escapeLike(value: string): string {
     return value.replace(/[\\%_]/g, "\\$&");
 }
@@ -773,6 +897,7 @@ function normalizeMemberRecord(row: RawMemberRow): MemberRecord {
         neighborhood: row.neighborhood,
         city: row.city,
         state: row.state,
+        sector: row.sector,
         role: row.role,
         banned: row.banned,
         banExpires: row.banExpires ? toDate(row.banExpires) : null,
@@ -797,6 +922,7 @@ function toMember(user: MemberRecord): Member {
         neighborhood: user.neighborhood ?? "",
         city: user.city ?? "",
         state: user.state ?? "",
+        sector: user.sector ?? "",
         dateOfBirth: formatDateOfBirth(user.dateOfBirth),
         gender: toGender(user.gender),
         role: user.role === "admin" ? "admin" : "member",
@@ -851,6 +977,7 @@ function collectChangedMemberFields(
     if ((current.neighborhood ?? "") !== prepared.neighborhood) changed.push("neighborhood");
     if ((current.city ?? "") !== prepared.city) changed.push("city");
     if ((current.state ?? "") !== prepared.state) changed.push("state");
+    if ((current.sector ?? "") !== prepared.sector) changed.push("sector");
     if (formatDateOfBirth(current.dateOfBirth) !== formatDateOfBirth(prepared.dateOfBirth)) changed.push("dateOfBirth");
     if (toGender(current.gender) !== prepared.gender) changed.push("gender");
     if ((current.role === "admin" ? "admin" : "member") !== prepared.role) changed.push("role");
