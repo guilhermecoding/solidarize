@@ -278,8 +278,12 @@ export async function changeMyPassword(
             body: {
                 currentPassword: input.password,
                 newPassword: input.newPassword,
-                revokeOtherSessions: true,
+                revokeOtherSessions: false,
             },
+            headers: requestHeaders,
+        });
+
+        await auth.api.revokeOtherSessions({
             headers: requestHeaders,
         });
     } catch (error) {

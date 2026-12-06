@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useAction } from "next-safe-action/hooks";
@@ -69,6 +69,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { notify } from "@/lib/notify";
 import { formatContact } from "@/lib/validate-contact";
 import { formatCpf } from "@/lib/validate-cpf";
 import { formatDateOfBirthInput } from "@/lib/validate-date-of-birth";
@@ -97,7 +98,47 @@ type ProfileDrawerProps = {
 };
 
 const EMPTY_VALUE = "Não informado";
-const PROFILE_FORM_ID = "profile-form";
+
+function extractValidationMessage(validationErrors: unknown): string | null {
+    if (!validationErrors || typeof validationErrors !== "object") {
+        return null;
+    }
+
+    if (Array.isArray(validationErrors)) {
+        for (const item of validationErrors) {
+            if (typeof item === "string" && item.trim().length > 0) {
+                return item;
+            }
+            const nested = extractValidationMessage(item);
+            if (nested) {
+                return nested;
+            }
+        }
+        return null;
+    }
+
+    const record = validationErrors as Record<string, unknown>;
+    if (Array.isArray(record._errors)) {
+        const firstError = record._errors.find(
+            (item): item is string => typeof item === "string" && item.trim().length > 0,
+        );
+        if (firstError) {
+            return firstError;
+        }
+    }
+
+    for (const [key, value] of Object.entries(record)) {
+        if (key === "_errors") {
+            continue;
+        }
+        const nested = extractValidationMessage(value);
+        if (nested) {
+            return nested;
+        }
+    }
+
+    return null;
+}
 
 const takenFieldMessages = {
     "Este CPF já está em uso.": {
@@ -509,8 +550,32 @@ function ProfileEditForm({
     onRequestPasswordChange: () => void;
     onSaved: (profile: UserProfile, message: string) => void;
 }) {
+    const formId = useId();
+    const formRef = useRef<HTMLFormElement>(null);
     const [takenField, setTakenField] = useState<"cpf" | "email" | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
+
+    const scrollToField = useCallback((fieldName: string) => {
+        window.requestAnimationFrame(() => {
+            const formElement = formRef.current;
+            if (!formElement || !fieldName) {
+                return;
+            }
+
+            const escapedFieldName =
+                typeof CSS !== "undefined" ? CSS.escape(fieldName) : fieldName;
+            const target = formElement.querySelector<HTMLElement>(
+                `[id="${escapedFieldName}"], [name="${escapedFieldName}"]`,
+            );
+
+            if (!target) {
+                return;
+            }
+
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.focus({ preventScroll: true });
+        });
+    }, []);
 
     const handleSearchNeighborhood = useCallback(async (query: string) => {
         const result = await searchProfilePlacesAction({ field: "neighborhood", query });
@@ -537,6 +602,8 @@ function ProfileEditForm({
         }
 
         setTakenField(taken.field);
+        notify("error", taken.message);
+        scrollToField(taken.field);
     }
 
     const { execute: saveProfile, isPending } = useAction(updateMyProfileAction, {
@@ -549,7 +616,10 @@ function ProfileEditForm({
             onSaved(data.data, data.message ?? "Perfil atualizado com sucesso.");
         },
         onError: ({ error }) => {
-            setSaveError(error.serverError ?? "Não foi possível atualizar o perfil.");
+            const validationMessage = extractValidationMessage(error.validationErrors);
+            setSaveError(
+                validationMessage ?? error.serverError ?? "Não foi possível atualizar o perfil.",
+            );
         },
     });
 
@@ -567,7 +637,8 @@ function ProfileEditForm({
     return (
         <>
             <form
-                id={PROFILE_FORM_ID}
+                ref={formRef}
+                id={formId}
                 className={
                     surface === "dialog"
                         ? "min-h-0 flex-1 overflow-y-auto px-6 py-4"
@@ -576,7 +647,23 @@ function ProfileEditForm({
                 noValidate
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.handleSubmit();
+                    const parsed = profileFormSchema.safeParse(form.state.values);
+
+                    if (!parsed.success) {
+                        const firstIssue = parsed.error.issues[0];
+                        const firstFieldName = firstIssue?.path[0];
+
+                        notify(
+                            "error",
+                            firstIssue?.message ?? "Verifique os campos obrigatórios antes de salvar.",
+                        );
+
+                        if (typeof firstFieldName === "string") {
+                            scrollToField(firstFieldName);
+                        }
+                    }
+
+                    void form.handleSubmit();
                 }}
             >
                 <FieldGroup>
@@ -803,7 +890,7 @@ function ProfileEditForm({
                     </Button>
                     <Button
                         type="submit"
-                        form={PROFILE_FORM_ID}
+                        form={formId}
                         loading={isPending}
                         loadingText="Salvando"
                     >
@@ -814,7 +901,7 @@ function ProfileEditForm({
                 <DrawerFooter>
                     <Button
                         type="submit"
-                        form={PROFILE_FORM_ID}
+                        form={formId}
                         loading={isPending}
                         loadingText="Salvando"
                     >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useAction } from "next-safe-action/hooks";
@@ -55,6 +55,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { notify } from "@/lib/notify";
 import { formatContact } from "@/lib/validate-contact";
 import { formatCpf } from "@/lib/validate-cpf";
 import { formatDateOfBirthInput } from "@/lib/validate-date-of-birth";
@@ -77,6 +78,47 @@ import {
 import SeparatorSection from "@/components/separator-section";
 import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
 import { BirthdayCakeIcon, Briefcase01Icon, Call02Icon, IdCardIcon, Key01Icon, Location01Icon, Mail02Icon, PowerIcon, SquareLock01Icon, StarAward02Icon, UserCircleIcon, UserRemove01Icon, VenusAndMarsIcon } from "@hugeicons/core-free-icons";
+
+function extractValidationMessage(validationErrors: unknown): string | null {
+    if (!validationErrors || typeof validationErrors !== "object") {
+        return null;
+    }
+
+    if (Array.isArray(validationErrors)) {
+        for (const item of validationErrors) {
+            if (typeof item === "string" && item.trim().length > 0) {
+                return item;
+            }
+            const nested = extractValidationMessage(item);
+            if (nested) {
+                return nested;
+            }
+        }
+        return null;
+    }
+
+    const record = validationErrors as Record<string, unknown>;
+    if (Array.isArray(record._errors)) {
+        const firstError = record._errors.find(
+            (item): item is string => typeof item === "string" && item.trim().length > 0,
+        );
+        if (firstError) {
+            return firstError;
+        }
+    }
+
+    for (const [key, value] of Object.entries(record)) {
+        if (key === "_errors") {
+            continue;
+        }
+        const nested = extractValidationMessage(value);
+        if (nested) {
+            return nested;
+        }
+    }
+
+    return null;
+}
 
 const takenFieldMessages = {
     "Este CPF já está em uso.": {
@@ -344,8 +386,33 @@ function MemberForm({
     onCreated: (credentials: MemberCredentials, message: string) => void;
     onUpdated: (message: string) => void;
 }) {
+    const formId = useId();
+    const formRef = useRef<HTMLFormElement>(null);
     const [takenField, setTakenField] = useState<"cpf" | "email" | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
+
+    const scrollToField = useCallback((fieldName: string) => {
+        window.requestAnimationFrame(() => {
+            const formElement = formRef.current;
+            if (!formElement || !fieldName) {
+                return;
+            }
+
+            const escapedFieldName =
+                typeof CSS !== "undefined" ? CSS.escape(fieldName) : fieldName;
+            const target = formElement.querySelector<HTMLElement>(
+                `[id="${escapedFieldName}"], [name="${escapedFieldName}"]`,
+            );
+
+            if (!target) {
+                return;
+            }
+
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.focus({ preventScroll: true });
+        });
+    }, []);
+
     const handleSearchSectors = useCallback(async (query: string) => {
         const result = await searchMemberSectorsAction({ query });
         return result?.data ?? [];
@@ -361,6 +428,8 @@ function MemberForm({
         }
 
         setTakenField(taken.field);
+        notify("error", taken.message);
+        scrollToField(taken.field);
     }
 
     const { execute: createMember, isPending: isCreating } = useAction(createMemberAction, {
@@ -373,7 +442,10 @@ function MemberForm({
             onCreated(data.data, data.message ?? "Membro adicionado com sucesso.");
         },
         onError: ({ error }) => {
-            setSaveError(error.serverError ?? "Não foi possível adicionar o membro.");
+            const validationMessage = extractValidationMessage(error.validationErrors);
+            setSaveError(
+                validationMessage ?? error.serverError ?? "Não foi possível adicionar o membro.",
+            );
         },
     });
     const { execute: updateMember, isPending: isUpdating } = useAction(updateMemberAction, {
@@ -386,7 +458,10 @@ function MemberForm({
             onUpdated(data.message ?? "Membro atualizado com sucesso.");
         },
         onError: ({ error }) => {
-            setSaveError(error.serverError ?? "Não foi possível editar o membro.");
+            const validationMessage = extractValidationMessage(error.validationErrors);
+            setSaveError(
+                validationMessage ?? error.serverError ?? "Não foi possível editar o membro.",
+            );
         },
     });
     const isPending = isCreating || isUpdating;
@@ -409,7 +484,8 @@ function MemberForm({
     return (
         <>
             <form
-                id="member-form"
+                ref={formRef}
+                id={formId}
                 className={
                     surface === "dialog"
                         ? "min-h-0 flex-1 overflow-y-auto px-6 py-4"
@@ -418,7 +494,23 @@ function MemberForm({
                 noValidate
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.handleSubmit();
+                    const parsed = memberFormSchema.safeParse(form.state.values);
+
+                    if (!parsed.success) {
+                        const firstIssue = parsed.error.issues[0];
+                        const firstFieldName = firstIssue?.path[0];
+
+                        notify(
+                            "error",
+                            firstIssue?.message ?? "Verifique os campos obrigatórios antes de salvar.",
+                        );
+
+                        if (typeof firstFieldName === "string") {
+                            scrollToField(firstFieldName);
+                        }
+                    }
+
+                    void form.handleSubmit();
                 }}
             >
                 <FieldGroup>
@@ -713,7 +805,7 @@ function MemberForm({
                     </DialogClose>
                     <Button
                         type="submit"
-                        form="member-form"
+                        form={formId}
                         loading={isPending}
                         loadingText="Salvando"
                     >
@@ -724,7 +816,7 @@ function MemberForm({
                 <DrawerFooter>
                     <Button
                         type="submit"
-                        form="member-form"
+                        form={formId}
                         loading={isPending}
                         loadingText="Salvando"
                     >
