@@ -20,6 +20,7 @@ import {
     getHistoryDayGroup,
     getHistoryMonthGroup,
 } from "@/lib/date-br";
+import { isUserBanned } from "@/lib/member-access";
 import prisma from "@/lib/prisma";
 import { verifyAdminPassword } from "@/lib/verify-admin-password";
 import type {
@@ -755,12 +756,52 @@ export async function withdrawBaskets(
                 justification = data.justification.trim();
             }
 
+            const targetUser = await tx.user.findUnique({
+                where: { id: data.onBehalfOfUserId },
+                select: {
+                    id: true,
+                    name: true,
+                    role: true,
+                    banned: true,
+                    banExpires: true,
+                },
+            });
+
+            if (!targetUser || isUserBanned(targetUser)) {
+                throw new InventoryRuleError("O responsável selecionado não foi encontrado ou está inativo.");
+            }
+
+            if (targetUser.role !== "admin") {
+                if (data.recipientType !== "listed") {
+                    throw new InventoryRuleError(
+                        "Apenas administradores podem retirar cestas para beneficiários não listados.",
+                    );
+                }
+
+                const assistantLink = await tx.beneficiaryAssistant.findUnique({
+                    where: {
+                        beneficiaryId_userId: {
+                            beneficiaryId: data.beneficiaryId,
+                            userId: targetUser.id,
+                        },
+                    },
+                    select: { userId: true },
+                });
+
+                if (!assistantLink) {
+                    throw new InventoryRuleError(
+                        "O membro selecionado não está vinculado como assistente deste beneficiário.",
+                    );
+                }
+            }
+
             await executeBasketStockWithdrawal(tx, {
                 items: data.items,
                 beneficiaryId,
                 beneficiaryName,
                 justification,
-                actor,
+                actor: { id: targetUser.id, name: targetUser.name },
+                registeredBy: targetUser.id !== actor.id ? actor : null,
             });
         });
 
@@ -903,12 +944,14 @@ async function executeBasketStockWithdrawal(
         beneficiaryName,
         justification,
         actor,
+        registeredBy = null,
     }: {
         items: WithdrawBasketItemInput[];
         beneficiaryId: string | null;
         beneficiaryName: string | null;
         justification: string | null;
         actor: InventoryActor;
+        registeredBy?: InventoryActor | null;
     },
 ) {
     const basketIds = items.map((item) => item.basketId);
@@ -963,6 +1006,8 @@ async function executeBasketStockWithdrawal(
                 justification,
                 createdById: actor.id,
                 createdByName: actor.name,
+                registeredById: registeredBy?.id ?? null,
+                registeredByName: registeredBy?.name ?? null,
             },
         });
     }
@@ -1021,6 +1066,7 @@ export async function listBeneficiaryBasketDeliveriesPage({
                 basketName: row.basketName,
                 templateLabel: row.basket?.template?.name ?? row.basket?.deletedTemplateName ?? null,
                 createdByName: row.createdByName,
+                registeredByName: row.registeredByName ?? null,
                 createdAtLabel: formatDateTimeBr(row.createdAt),
                 monthKey: monthGroup.key,
                 monthLabel: monthGroup.label,
@@ -1070,6 +1116,7 @@ export async function listBasketHistoryPage({
                 detail: row.justification ? `Justificativa: ${row.justification}` : null,
                 createdAtLabel: formatDateTimeBr(row.createdAt),
                 createdByName: row.createdByName,
+                registeredByName: row.registeredByName ?? null,
                 dayKey: dayGroup.key,
                 dayLabel: dayGroup.label,
             };

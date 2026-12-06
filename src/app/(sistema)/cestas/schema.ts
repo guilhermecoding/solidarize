@@ -146,6 +146,10 @@ const withdrawBasketItemsSchema = z
 export const withdrawBasketsSchema = z.intersection(
     z.object({
         items: withdrawBasketItemsSchema,
+        onBehalfOfUserId: z
+            .string()
+            .trim()
+            .min(1, "Selecione em nome de quem a retirada será realizada."),
     }),
     withdrawalRecipientSchema,
 );

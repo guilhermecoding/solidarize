@@ -114,6 +114,12 @@ export function HistoryFeed({
                                                     <span>{item.createdAtLabel}</span>
                                                     <span aria-hidden="true">•</span>
                                                     <span>{item.createdByName}</span>
+                                                    {item.registeredByName ? (
+                                                        <>
+                                                            <span aria-hidden="true">•</span>
+                                                            <span>Registrado por {item.registeredByName}</span>
+                                                        </>
+                                                    ) : null}
                                                 </div>
                                             </div>
                                         </article>
@@ -135,6 +141,7 @@ export function HistoryFeed({
                             <Button
                                 variant="outline"
                                 size="icon-sm"
+                                nativeButton={false}
                                 className="border-foreground/20"
                                 aria-label="Página anterior"
                                 render={<Link href={`${basePath}?pagina=${data.page - 1}`} />}
@@ -157,6 +164,7 @@ export function HistoryFeed({
                             <Button
                                 variant="outline"
                                 size="icon-sm"
+                                nativeButton={false}
                                 className="border-foreground/20"
                                 aria-label="Próxima página"
                                 render={<Link href={`${basePath}?pagina=${data.page + 1}`} />}

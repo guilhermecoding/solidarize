@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAction } from "next-safe-action/hooks";
 import {
     Alert02Icon,
+    CircleQuestionMarkIcon,
     InboxIcon,
     Package01Icon,
     Tick02Icon,
@@ -245,7 +246,7 @@ export function WithdrawFoodDrawer({
                                             className={cn(
                                                 "relative flex flex-col gap-3 rounded-2xl border bg-card p-4 text-card-foreground transition-all",
                                                 isSelected &&
-                                                    "border-emerald-500/70 bg-emerald-500/5 ring-1 ring-emerald-500/20 dark:bg-emerald-500/10",
+                                                "border-emerald-500/70 bg-emerald-500/5 ring-1 ring-emerald-500/20 dark:bg-emerald-500/10",
                                             )}
                                         >
                                             {isSelected ? (
@@ -282,7 +283,7 @@ export function WithdrawFoodDrawer({
                                                         <span aria-hidden="true">•</span>
                                                         <span>Cadastro: {food.createdAtLabel}</span>
                                                         {food.expiryStatus === "ok"
-                                                        || food.expiryStatus === "none" ? (
+                                                            || food.expiryStatus === "none" ? (
                                                             <>
                                                                 <span aria-hidden="true">•</span>
                                                                 <span>
@@ -409,7 +410,7 @@ export function WithdrawFoodDrawer({
                                         <HugeiconsIcon
                                             icon={
                                                 recipient.type === "unlisted"
-                                                    ? UserQuestion01Icon
+                                                    ? CircleQuestionMarkIcon
                                                     : UserIcon
                                             }
                                             strokeWidth={2}
@@ -438,7 +439,7 @@ export function WithdrawFoodDrawer({
                                         <span className="block text-xs font-medium text-muted-foreground">
                                             Justificativa
                                         </span>
-                                        <p className="mt-1 break-words text-foreground">
+                                        <p className="mt-1 wrap-break-word text-foreground">
                                             {justification.trim()}
                                         </p>
                                     </div>

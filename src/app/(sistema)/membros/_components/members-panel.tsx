@@ -35,11 +35,21 @@ const PAGE_SIZE = 10; // Tamanho da página para a tabela de membros
 
 type MembersPanelProps = {
     members: Member[];
+    initialNeighborhoods: string[];
+    initialCities: string[];
+    initialSectors: string[];
     canWrite: boolean;
     currentUserId: string;
 };
 
-export function MembersPanel({ members, canWrite: initialCanWrite, currentUserId }: MembersPanelProps) {
+export function MembersPanel({
+    members,
+    initialNeighborhoods,
+    initialCities,
+    initialSectors,
+    canWrite: initialCanWrite,
+    currentUserId,
+}: MembersPanelProps) {
     const router = useRouter();
     const access = useMemberAccess();
     const canWrite = access.isPending ? initialCanWrite : access.canWrite;
@@ -165,6 +175,7 @@ export function MembersPanel({ members, canWrite: initialCanWrite, currentUserId
                             <TableRow className="hover:bg-transparent">
                                 <TableHead>Nome</TableHead>
                                 <TableHead>CPF</TableHead>
+                                <TableHead>Setor</TableHead>
                                 <TableHead>Papel</TableHead>
                                 <TableHead>Acesso</TableHead>
                                 <TableHead>Permissão</TableHead>
@@ -174,7 +185,7 @@ export function MembersPanel({ members, canWrite: initialCanWrite, currentUserId
                         <TableBody>
                             {pageMembers.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={canWrite ? 6 : 5} className="text-muted-foreground">
+                                    <TableCell colSpan={canWrite ? 7 : 6} className="text-muted-foreground">
                                         <div className="flex flex-col items-center gap-4 py-12">
                                             <HugeiconsIcon icon={SearchAlertIcon} strokeWidth={2} className="size-10 md:size-12" />
                                             <span className="text-sm font-medium md:text-lg">Nenhum membro encontrado</span>
@@ -193,6 +204,11 @@ export function MembersPanel({ members, canWrite: initialCanWrite, currentUserId
                                             </span>
                                         </TableCell>
                                         <TableCell>{member.cpf}</TableCell>
+                                        <TableCell className="whitespace-normal">
+                                            {member.sector || (
+                                                <span className="text-muted-foreground">Não informado</span>
+                                            )}
+                                        </TableCell>
                                         <TableCell>
                                             <Badge variant={member.role === "admin" ? "default" : "secondary"}>
                                                 {userRoleLabels[member.role]}
@@ -257,6 +273,9 @@ export function MembersPanel({ members, canWrite: initialCanWrite, currentUserId
             <MemberDrawer
                 open={drawerOpen}
                 member={editing}
+                initialNeighborhoods={initialNeighborhoods}
+                initialCities={initialCities}
+                initialSectors={initialSectors}
                 currentUserId={currentUserId}
                 onOpenChange={handleDrawerOpenChange}
                 onCreated={handleCreated}

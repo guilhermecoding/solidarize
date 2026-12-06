@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useAction } from "next-safe-action/hooks";
-import { createMemberAction, deleteMemberAction, setMemberPasswordAction, updateMemberAction } from "@/app/(sistema)/membros/action";
+import {
+    createMemberAction,
+    deleteMemberAction,
+    searchMemberSectorsAction,
+    setMemberPasswordAction,
+    updateMemberAction,
+} from "@/app/(sistema)/membros/action";
 import { MemberDangerZoneDialog } from "@/app/(sistema)/membros/_components/member-danger-zone-dialog";
 import { MemberPasswordDialog } from "@/app/(sistema)/membros/_components/member-password-dialog";
 import { AdminPasswordDialog } from "@/components/shared/admin-password-dialog";
+import { AutocompleteField } from "@/components/shared/autocomplete-field";
+import { PlaceAutocompleteField } from "@/components/shared/place-autocomplete-field";
 import { ResultDialog } from "@/components/shared/result-dialog";
 import { memberFormSchema, type MemberFormValues } from "@/app/(sistema)/membros/schema";
 import { Button } from "@/components/ui/button";
@@ -50,6 +58,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { formatContact } from "@/lib/validate-contact";
 import { formatCpf } from "@/lib/validate-cpf";
 import { formatDateOfBirthInput } from "@/lib/validate-date-of-birth";
+import { brazilianStates } from "@/services/beneficiary/beneficiary.type";
 import {
     userAccessLabels,
     userGenderLabels,
@@ -67,7 +76,7 @@ import {
 } from "@/services/user/user.type";
 import SeparatorSection from "@/components/separator-section";
 import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
-import { BirthdayCakeIcon, Call02Icon, IdCardIcon, Key01Icon, Location01Icon, Mail02Icon, PowerIcon, SquareLock01Icon, StarAward02Icon, UserCircleIcon, UserRemove01Icon, VenusAndMarsIcon } from "@hugeicons/core-free-icons";
+import { BirthdayCakeIcon, Briefcase01Icon, Call02Icon, IdCardIcon, Key01Icon, Location01Icon, Mail02Icon, PowerIcon, SquareLock01Icon, StarAward02Icon, UserCircleIcon, UserRemove01Icon, VenusAndMarsIcon } from "@hugeicons/core-free-icons";
 
 const takenFieldMessages = {
     "Este CPF já está em uso.": {
@@ -85,7 +94,13 @@ const emptyMemberFormValues: MemberFormValues = {
     cpf: "",
     email: "",
     contact: "",
-    address: "",
+    street: "",
+    number: "",
+    complement: "",
+    neighborhood: "",
+    city: "",
+    state: "",
+    sector: "",
     dateOfBirth: "",
     gender: "unspecified",
     role: "member",
@@ -96,6 +111,9 @@ const emptyMemberFormValues: MemberFormValues = {
 type MemberDrawerProps = {
     open: boolean;
     member: Member | null;
+    initialNeighborhoods: string[];
+    initialCities: string[];
+    initialSectors: string[];
     currentUserId: string;
     onOpenChange: (open: boolean) => void;
     onCreated: (credentials: MemberCredentials, message: string) => void;
@@ -105,6 +123,9 @@ type MemberDrawerProps = {
 export function MemberDrawer({
     open,
     member,
+    initialNeighborhoods,
+    initialCities,
+    initialSectors,
     currentUserId,
     onOpenChange,
     onCreated,
@@ -163,6 +184,9 @@ export function MemberDrawer({
         <MemberForm
             key={member?.id ?? "new"}
             member={member}
+            initialNeighborhoods={initialNeighborhoods}
+            initialCities={initialCities}
+            initialSectors={initialSectors}
             surface={isMobile ? "drawer" : "dialog"}
             canChangePassword={canChangePassword}
             canDelete={canDelete}
@@ -297,6 +321,9 @@ export function MemberDrawer({
 
 function MemberForm({
     member,
+    initialNeighborhoods,
+    initialCities,
+    initialSectors,
     surface,
     canChangePassword,
     canDelete,
@@ -306,6 +333,9 @@ function MemberForm({
     onUpdated,
 }: {
     member: Member | null;
+    initialNeighborhoods: string[];
+    initialCities: string[];
+    initialSectors: string[];
     surface: "drawer" | "dialog";
     canChangePassword: boolean;
     canDelete: boolean;
@@ -316,6 +346,10 @@ function MemberForm({
 }) {
     const [takenField, setTakenField] = useState<"cpf" | "email" | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const handleSearchSectors = useCallback(async (query: string) => {
+        const result = await searchMemberSectorsAction({ query });
+        return result?.data ?? [];
+    }, []);
 
     function showActionError(message: string) {
         const taken = takenFieldMessages[message as keyof typeof takenFieldMessages];
@@ -487,15 +521,104 @@ function MemberForm({
                             )}
                         </form.Field>
                     </div>
-                    <form.Field name="address">
+                    <SeparatorSection title="Endereço" />
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <form.Field name="street">
+                            {(field) => (
+                                <TextField
+                                    field={field}
+                                    label="Rua"
+                                    placeholder="Ex: Rua das Flores"
+                                    autoComplete="street-address"
+                                    attempts={submissionAttempts}
+                                    icon={Location01Icon}
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="number">
+                            {(field) => (
+                                <TextField
+                                    field={field}
+                                    label="Número"
+                                    placeholder="Ex: 123 ou 123A"
+                                    maxLength={20}
+                                    attempts={submissionAttempts}
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="complement">
+                            {(field) => (
+                                <TextField
+                                    field={field}
+                                    label="Complemento"
+                                    placeholder="Ex: Casa, Apto 101"
+                                    maxLength={120}
+                                    attempts={submissionAttempts}
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="neighborhood">
+                            {(field) => (
+                                <PlaceAutocompleteField
+                                    field={field}
+                                    placeField="neighborhood"
+                                    label="Bairro"
+                                    placeholder="Ex: Centro"
+                                    maxLength={100}
+                                    attempts={submissionAttempts}
+                                    initialSuggestions={initialNeighborhoods}
+                                    helperText="Pré-busca disponível"
+                                    required
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="city">
+                            {(field) => (
+                                <PlaceAutocompleteField
+                                    field={field}
+                                    placeField="city"
+                                    label="Cidade"
+                                    placeholder="Ex: Uberlândia"
+                                    maxLength={100}
+                                    attempts={submissionAttempts}
+                                    initialSuggestions={initialCities}
+                                    helperText="Pré-busca disponível"
+                                    required
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="state">
+                            {(field) => (
+                                <ChoiceField
+                                    field={field}
+                                    label="UF"
+                                    attempts={submissionAttempts}
+                                    placeholder="Selecione"
+                                    options={brazilianStates.map((uf) => ({
+                                        value: uf,
+                                        label: uf,
+                                    }))}
+                                    onChange={(value) => field.handleChange(value ?? "")}
+                                />
+                            )}
+                        </form.Field>
+                    </div>
+
+                    <SeparatorSection title="Atribuição" />
+
+                    <form.Field name="sector">
                         {(field) => (
-                            <TextField
+                            <AutocompleteField
                                 field={field}
-                                label="Endereço"
-                                placeholder="Ex: Rua das Flores, 123"
-                                autoComplete="street-address"
+                                label="Setor"
+                                placeholder="Ex: Logística"
+                                maxLength={100}
                                 attempts={submissionAttempts}
-                                icon={Location01Icon}
+                                initialSuggestions={initialSectors}
+                                helperText="Pré-busca disponível"
+                                onSearch={handleSearchSectors}
+                                icon={Briefcase01Icon}
+                                required
                             />
                         )}
                     </form.Field>
@@ -717,6 +840,7 @@ function ChoiceField({
     attempts,
     options,
     onChange,
+    placeholder,
     icon,
 }: {
     field: ChoiceFieldApi;
@@ -724,6 +848,7 @@ function ChoiceField({
     attempts: number;
     options: Array<{ value: string; label: string }>;
     onChange: (value: string | null) => void;
+    placeholder?: string;
     icon?: IconSvgElement;
 }) {
     const errors = visibleErrors(field, attempts);
@@ -735,14 +860,18 @@ function ChoiceField({
                 {icon && <HugeiconsIcon icon={icon} strokeWidth={2} className="pointer-events-none size-4" />}
                 <FieldLabel htmlFor={field.name} required>{label}</FieldLabel>
             </div>
-            <Select value={field.state.value} items={options} onValueChange={onChange}>
+            <Select
+                value={field.state.value === "" ? null : field.state.value}
+                items={options}
+                onValueChange={onChange}
+            >
                 <SelectTrigger
                     id={field.name}
                     className="text-base"
                     aria-invalid={invalid || undefined}
                     onBlur={field.handleBlur}
                 >
-                    <SelectValue />
+                    <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent>
                     {options.map((option) => (
@@ -810,7 +939,13 @@ function toFormValues(member: Member): MemberFormValues {
         cpf: member.cpf,
         email: member.email,
         contact: member.contact,
-        address: member.address,
+        street: member.street,
+        number: member.number,
+        complement: member.complement,
+        neighborhood: member.neighborhood,
+        city: member.city,
+        state: member.state,
+        sector: member.sector,
         dateOfBirth: member.dateOfBirth,
         gender: member.gender,
         role: member.role,

@@ -121,7 +121,7 @@ export const loginAction = actionClient
                     );
                 }
 
-                return serverFailure("E-mail ou senha inválidos.");
+                return serverFailure("Ops! E-mail ou senha inválidos...");
             }
 
             throw error;

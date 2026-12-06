@@ -68,6 +68,7 @@ const ACTION_LABELS: Record<AuditAction, string> = {
     "beneficiary.create": "Beneficiário criado",
     "beneficiary.update": "Beneficiário atualizado",
     "beneficiary.delete": "Beneficiário excluído",
+    "organization.update": "Organização atualizada",
     "auth.login_success": "Login realizado",
     "auth.login_failed": "Falha de login",
     "auth.login_rate_limited": "Login bloqueado",
@@ -85,6 +86,7 @@ const ACTION_SEVERITY: Record<AuditAction, AuditSeverity> = {
     "beneficiary.create": "info",
     "beneficiary.update": "info",
     "beneficiary.delete": "danger",
+    "organization.update": "info",
     "auth.login_success": "info",
     "auth.login_failed": "warning",
     "auth.login_rate_limited": "danger",
@@ -172,6 +174,8 @@ function categoryToEntityType(category: AuditCategory): AuditEntityType | null {
             return "user";
         case "beneficiary":
             return "beneficiary";
+        case "organization":
+            return "organization";
         case "auth":
             return "auth";
         case "all":
@@ -184,7 +188,12 @@ function toAuditAction(value: string): AuditAction {
 }
 
 function toAuditEntityType(value: string): AuditEntityType {
-    if (value === "user" || value === "beneficiary" || value === "auth") {
+    if (
+        value === "user"
+        || value === "beneficiary"
+        || value === "organization"
+        || value === "auth"
+    ) {
         return value;
     }
 

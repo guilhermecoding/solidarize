@@ -18,15 +18,18 @@ import { useMemberAccess } from "@/hooks/use-member-access";
 import type { BasketRecord, BasketTemplateRecord } from "@/services/basket/basket.type";
 import type { BeneficiaryOptionRecord } from "@/services/beneficiary/beneficiary.type";
 import type { FoodOptionRecord, FoodRecord } from "@/services/food/food.type";
+import type { WithdrawalResponsibleOption } from "@/services/user/user.type";
 
 type CestasHubPanelProps = {
     canWrite: boolean;
+    currentUserId: string;
     nextBasketName: string;
     templates: BasketTemplateRecord[];
     foods: FoodOptionRecord[];
     availableBaskets: BasketRecord[];
     availableFoods: FoodRecord[];
     beneficiaries: BeneficiaryOptionRecord[];
+    admins: WithdrawalResponsibleOption[];
 };
 
 /**
@@ -34,12 +37,14 @@ type CestasHubPanelProps = {
  */
 export function CestasHubPanel({
     canWrite: initialCanWrite,
+    currentUserId,
     nextBasketName,
     templates,
     foods,
     availableBaskets,
     availableFoods,
     beneficiaries,
+    admins,
 }: CestasHubPanelProps) {
     const router = useRouter();
     const access = useMemberAccess();
@@ -103,6 +108,8 @@ export function CestasHubPanel({
                         open={activeAction === "withdraw-basket"}
                         baskets={availableBaskets}
                         beneficiaries={beneficiaries}
+                        admins={admins}
+                        currentUserId={currentUserId}
                         onOpenChange={(nextOpen) => {
                             if (!nextOpen) {
                                 setActiveAction(null);

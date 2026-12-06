@@ -55,7 +55,37 @@ export const auth = betterAuth({
                 defaultValue: "unspecified",
                 input: false,
             },
-            address: {
+            street: {
+                type: "string",
+                required: false,
+                input: false,
+            },
+            number: {
+                type: "string",
+                required: false,
+                input: false,
+            },
+            complement: {
+                type: "string",
+                required: false,
+                input: false,
+            },
+            neighborhood: {
+                type: "string",
+                required: false,
+                input: false,
+            },
+            city: {
+                type: "string",
+                required: false,
+                input: false,
+            },
+            state: {
+                type: "string",
+                required: false,
+                input: false,
+            },
+            sector: {
                 type: "string",
                 required: false,
                 input: false,

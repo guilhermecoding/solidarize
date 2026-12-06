@@ -10,6 +10,7 @@ import {
 } from "@/services/basket/basket.service";
 import { listBeneficiaryOptions } from "@/services/beneficiary/beneficiary.service";
 import { listAvailableFoods, listFoodOptions } from "@/services/food/food.service";
+import { listActiveAdmins } from "@/services/user/user.service";
 
 /**
  * Carrega sessão, permissões e dados iniciais para o hub de Cestas e Alimentos.
@@ -30,6 +31,7 @@ export async function CestasHubSection() {
         availableBaskets,
         availableFoods,
         beneficiaries,
+        admins,
     ] = canWrite
         ? await Promise.all([
             listBasketTemplates(),
@@ -38,18 +40,21 @@ export async function CestasHubSection() {
             listAvailableBaskets(),
             listAvailableFoods(),
             listBeneficiaryOptions(),
+            listActiveAdmins(),
         ])
-        : [[], [], "", [], [], []];
+        : [[], [], "", [], [], [], []];
 
     return (
         <CestasHubPanel
             canWrite={canWrite}
+            currentUserId={user.id}
             nextBasketName={nextBasketName}
             templates={templates}
             foods={foods}
             availableBaskets={availableBaskets}
             availableFoods={availableFoods}
             beneficiaries={beneficiaries}
+            admins={admins}
         />
     );
 }

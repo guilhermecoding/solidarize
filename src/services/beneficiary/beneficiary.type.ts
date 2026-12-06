@@ -1,4 +1,5 @@
 import { normalizeCpf } from "@/lib/validate-cpf";
+import type { WithdrawalResponsibleOption } from "@/services/user/user.type";
 
 export const beneficiaryGenders = ["female", "male", "transgender", "unspecified"] as const;
 export type BeneficiaryGender = (typeof beneficiaryGenders)[number];
@@ -295,6 +296,8 @@ export type FamilyMemberInput = {
     kinship: string;
     cpf: string;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
@@ -317,6 +320,8 @@ export type BeneficiaryInput = {
     name: string;
     cpf: string;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
@@ -348,6 +353,8 @@ export type FamilyMemberRecord = {
     kinshipLabel: string;
     cpf: string;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
@@ -381,6 +388,7 @@ export type BeneficiaryOptionRecord = {
     city: string;
     state: string;
     status: BeneficiaryStatus;
+    assistants: WithdrawalResponsibleOption[];
 };
 
 export type AssistedBeneficiarySummary = {
@@ -411,6 +419,8 @@ export type BeneficiaryRecord = {
     name: string;
     cpf: string;
     street: string;
+    number: string;
+    complement: string;
     neighborhood: string;
     city: string;
     state: string;
