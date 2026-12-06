@@ -141,6 +141,7 @@ export function HistoryFeed({
                             <Button
                                 variant="outline"
                                 size="icon-sm"
+                                nativeButton={false}
                                 className="border-foreground/20"
                                 aria-label="Página anterior"
                                 render={<Link href={`${basePath}?pagina=${data.page - 1}`} />}
@@ -163,6 +164,7 @@ export function HistoryFeed({
                             <Button
                                 variant="outline"
                                 size="icon-sm"
+                                nativeButton={false}
                                 className="border-foreground/20"
                                 aria-label="Próxima página"
                                 render={<Link href={`${basePath}?pagina=${data.page + 1}`} />}

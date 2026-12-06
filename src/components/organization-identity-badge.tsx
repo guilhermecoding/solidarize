@@ -21,7 +21,7 @@ export async function OrganizationIdentityBadge({
     return (
         <div
             className={cn(
-                "flex items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground border p-2! rounded-full",
+                "flex items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground border px-5 py-2 rounded-xl",
                 className,
             )}
             title={organization.name}

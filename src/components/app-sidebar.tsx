@@ -55,7 +55,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
         <Suspense fallback={null}>
-          <OrganizationIdentityBadge className="hidden px-3 pb-1 group-data-[collapsible=icon]:hidden md:flex" />
+          <OrganizationIdentityBadge className="hidden py-3 group-data-[collapsible=icon]:hidden md:flex" />
         </Suspense>
       </SidebarHeader>
       <SidebarContent className="mt-4">
