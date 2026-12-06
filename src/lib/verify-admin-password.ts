@@ -26,6 +26,7 @@ export type PasswordVerificationActor = {
 export async function verifyAdminPassword(
     password: string,
     actor?: PasswordVerificationActor,
+    options?: { failureDescription?: string },
 ): Promise<ServerResponse> {
     const requestHeaders = await headers();
     const resolvedActor = actor ?? await resolveSessionActor(requestHeaders);
@@ -63,7 +64,7 @@ export async function verifyAdminPassword(
                         entityType: "auth",
                         entityId: resolvedActor.id,
                         entityLabel: resolvedActor.name,
-                        description: "Senha incorreta ao confirmar ação administrativa",
+                        description: options?.failureDescription ?? "Senha incorreta ao confirmar ação administrativa",
                         actorId: resolvedActor.id,
                         actorName: resolvedActor.name,
                         headers: requestHeaders,

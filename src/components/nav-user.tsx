@@ -22,8 +22,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { ThemeSelect } from "@/components/theme-select";
+import { ProfileDrawer } from "@/components/shared/profile-drawer";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Building03Icon, InfoIcon, UnfoldMoreIcon, PaintBoardIcon, LogoutCircle02Icon } from "@hugeicons/core-free-icons";
+import { Building03Icon, InfoIcon, UnfoldMoreIcon, PaintBoardIcon, LogoutCircle02Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth-client";
 
@@ -87,6 +88,7 @@ function useUserSignOut() {
 function NavUserMenuContent({
   user,
   signingOut,
+  onOpenProfile,
   onSignOut,
   onThemeSelectOpenChange,
   showAbout = false,
@@ -96,6 +98,7 @@ function NavUserMenuContent({
 }: {
   user: NavUserInfo;
   signingOut: boolean;
+  onOpenProfile: () => void;
   onSignOut: () => void;
   onThemeSelectOpenChange: (open: boolean) => void;
   showAbout?: boolean;
@@ -124,6 +127,11 @@ function NavUserMenuContent({
           </div>
         </DropdownMenuLabel>
       </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={onOpenProfile}>
+        <HugeiconsIcon icon={UserCircleIcon} strokeWidth={2} />
+        Meu Perfil
+      </DropdownMenuItem>
       <DropdownMenuSeparator />
       <div className="flex items-center gap-2.5 rounded-xl px-3 py-2">
         <HugeiconsIcon icon={PaintBoardIcon} strokeWidth={2} className="size-4 shrink-0" />
@@ -169,59 +177,84 @@ export function NavUser({
   user: NavUserInfo;
 }) {
   const initials = getInitials(user.name);
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const themeSelectOpenRef = useRef(false);
+  const pendingOpenProfileRef = useRef(false);
   const { signingOut, handleSignOut } = useUserSignOut();
 
+  function handleOpenProfile() {
+    themeSelectOpenRef.current = false;
+    pendingOpenProfileRef.current = true;
+    setMenuOpen(false);
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }
+
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu
-          open={menuOpen}
-          onOpenChange={(open) => {
-            if (!open && themeSelectOpenRef.current) {
-              return;
-            }
-            setMenuOpen(open);
-          }}
-        >
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
-            }
+    <>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <DropdownMenu
+            open={menuOpen}
+            onOpenChange={(open) => {
+              if (!open && themeSelectOpenRef.current) {
+                return;
+              }
+              if (open) {
+                pendingOpenProfileRef.current = false;
+              }
+              setMenuOpen(open);
+            }}
+            onOpenChangeComplete={(open) => {
+              if (!open && pendingOpenProfileRef.current) {
+                pendingOpenProfileRef.current = false;
+                setProfileOpen(true);
+              }
+            }}
           >
-            <Avatar>
-              {user.avatar ? (
-                <AvatarImage src={user.avatar} alt={user.name} />
-              ) : null}
-              <AvatarFallback>{initials}</AvatarFallback>
-            </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{user.name}</span>
-              <span className="truncate text-xs">{user.email}</span>
-            </div>
-            <HugeiconsIcon icon={UnfoldMoreIcon} strokeWidth={2} className="ml-auto size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="min-w-56 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
-          >
-            <NavUserMenuContent
-              user={user}
-              signingOut={signingOut}
-              onSignOut={handleSignOut}
-              showAbout={isMobile}
-              onThemeSelectOpenChange={(open) => {
-                themeSelectOpenRef.current = open;
-              }}
-            />
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+            <DropdownMenuTrigger
+              render={
+                <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
+              }
+            >
+              <Avatar>
+                {user.avatar ? (
+                  <AvatarImage src={user.avatar} alt={user.name} />
+                ) : null}
+                <AvatarFallback>{initials}</AvatarFallback>
+              </Avatar>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-medium">{user.name}</span>
+                <span className="truncate text-xs">{user.email}</span>
+              </div>
+              <HugeiconsIcon icon={UnfoldMoreIcon} strokeWidth={2} className="ml-auto size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="min-w-56 rounded-lg"
+              side={isMobile ? "bottom" : "right"}
+              align="end"
+              sideOffset={4}
+              finalFocus={() => !pendingOpenProfileRef.current}
+            >
+              <NavUserMenuContent
+                user={user}
+                signingOut={signingOut}
+                onOpenProfile={handleOpenProfile}
+                onSignOut={handleSignOut}
+                showAbout={isMobile}
+                onThemeSelectOpenChange={(open) => {
+                  themeSelectOpenRef.current = open;
+                }}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+      <ProfileDrawer open={profileOpen} onOpenChange={setProfileOpen} />
+    </>
   );
 }
 
@@ -236,39 +269,61 @@ export function MobileNavUser({
   onOpenChange: (open: boolean) => void;
   trigger: ReactElement;
 }) {
+  const [profileOpen, setProfileOpen] = useState(false);
   const themeSelectOpenRef = useRef(false);
+  const pendingOpenProfileRef = useRef(false);
   const { signingOut, handleSignOut } = useUserSignOut();
 
+  function handleOpenProfile() {
+    themeSelectOpenRef.current = false;
+    pendingOpenProfileRef.current = true;
+    onOpenChange(false);
+  }
+
   return (
-    <DropdownMenu
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && themeSelectOpenRef.current) {
-          return;
-        }
-        onOpenChange(nextOpen);
-      }}
-    >
-      <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent
-        className="mobile-nav-surface z-50 min-w-56 rounded-2xl ring-border"
-        side="top"
-        align="end"
-        sideOffset={36}
+    <>
+      <DropdownMenu
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && themeSelectOpenRef.current) {
+            return;
+          }
+          if (nextOpen) {
+            pendingOpenProfileRef.current = false;
+          }
+          onOpenChange(nextOpen);
+        }}
+        onOpenChangeComplete={(nextOpen) => {
+          if (!nextOpen && pendingOpenProfileRef.current) {
+            pendingOpenProfileRef.current = false;
+            setProfileOpen(true);
+          }
+        }}
       >
-        <NavUserMenuContent
-          user={user}
-          signingOut={signingOut}
-          onSignOut={handleSignOut}
-          showAbout
-          themeSide="top"
-          themeAlign="end"
-          themeContentClassName="mobile-nav-surface ring-border"
-          onThemeSelectOpenChange={(nextOpen) => {
-            themeSelectOpenRef.current = nextOpen;
-          }}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <DropdownMenuTrigger render={trigger} />
+        <DropdownMenuContent
+          className="mobile-nav-surface z-50 min-w-56 rounded-2xl ring-border"
+          side="top"
+          align="end"
+          sideOffset={36}
+          finalFocus={() => !pendingOpenProfileRef.current}
+        >
+          <NavUserMenuContent
+            user={user}
+            signingOut={signingOut}
+            onOpenProfile={handleOpenProfile}
+            onSignOut={handleSignOut}
+            showAbout
+            themeSide="top"
+            themeAlign="end"
+            themeContentClassName="mobile-nav-surface ring-border"
+            onThemeSelectOpenChange={(nextOpen) => {
+              themeSelectOpenRef.current = nextOpen;
+            }}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ProfileDrawer open={profileOpen} onOpenChange={setProfileOpen} />
+    </>
   );
 }
