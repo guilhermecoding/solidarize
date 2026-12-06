@@ -14,8 +14,8 @@ export const metadata: Metadata = {
  */
 export default function OfflinePage() {
     return (
-        <main className="flex min-h-dvh flex-1 flex-col items-center justify-center bg-background px-6 py-12 text-center text-foreground">
-            <div className="flex w-full max-w-md flex-col items-center gap-6 rounded-3xl border bg-card p-8 shadow-sm">
+        <main className="flex min-h-dvh flex-1 flex-col items-center justify-center px-6 py-12 text-center text-foreground">
+            <div className="flex w-full max-w-md flex-col items-center gap-6 p-8">
                 <HugeiconsIcon icon={WifiOff02Icon} strokeWidth={2} className="size-16" />
                 <div className="flex flex-col gap-2">
                     <h1 className="font-young-serif text-2xl font-bold sm:text-3xl">
@@ -24,7 +24,7 @@ export default function OfflinePage() {
                     <p className="text-xl sm:text-2xl font-medium font-young-serif text-muted-foreground">
                         Parece que você está sem conexão
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground mt-2">
                         Verifique seu acesso à internet (Wi-Fi ou dados móveis) para continuar usando o Solidarize.
                     </p>
                 </div>
