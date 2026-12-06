@@ -91,6 +91,12 @@ export function DeliveryHistoryFeed({
                                                 </div>
                                                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                                                     <span>{item.createdByName}</span>
+                                                    {item.registeredByName ? (
+                                                        <>
+                                                            <span aria-hidden="true">•</span>
+                                                            <span>Registrado por {item.registeredByName}</span>
+                                                        </>
+                                                    ) : null}
                                                     <span aria-hidden="true">•</span>
                                                     <span>{item.createdAtLabel}</span>
                                                     <span aria-hidden="true">•</span>

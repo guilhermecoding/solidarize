@@ -7,6 +7,7 @@ import { APIError } from "better-auth/api";
 import { serverFailure, serverSuccess, type ServerFailure, type ServerResponse } from "@/@types/server-response";
 import { Prisma } from "@/generated/prisma/client";
 import { auth } from "@/lib/auth";
+import { isUserBanned } from "@/lib/member-access";
 import prisma from "@/lib/prisma";
 import { ADDRESS_COMPLEMENT_MAX_LENGTH, isValidAddressNumber } from "@/lib/validate-address";
 import { formatContact, normalizeContact } from "@/lib/validate-contact";
@@ -29,6 +30,7 @@ import {
     type UserGender,
     type UserPermission,
     type UserRole,
+    type WithdrawalResponsibleOption,
 } from "@/services/user/user.type";
 
 export const USER_CACHE_TAG = "users";
@@ -95,6 +97,37 @@ export async function listMembers(): Promise<Member[]> {
     });
 
     return users.map(toMember);
+}
+
+/**
+ * Lista os administradores ativos do sistema em ordem alfabética para seleção em retiradas de cestas.
+ */
+export async function listActiveAdmins(): Promise<WithdrawalResponsibleOption[]> {
+    "use cache";
+    cacheTag(USER_CACHE_TAG);
+    cacheLife("minutes");
+
+    const admins = await prisma.user.findMany({
+        where: { role: "admin" },
+        select: {
+            id: true,
+            name: true,
+            role: true,
+            sector: true,
+            banned: true,
+            banExpires: true,
+        },
+        orderBy: { name: "asc" },
+    });
+
+    return admins
+        .filter((admin) => !isUserBanned(admin))
+        .map((admin) => ({
+            id: admin.id,
+            name: admin.name,
+            role: "admin" as const,
+            sector: admin.sector ?? "",
+        }));
 }
 
 export async function searchMembers(query: string): Promise<Member[]> {

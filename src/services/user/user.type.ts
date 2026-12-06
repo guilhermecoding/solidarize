@@ -98,3 +98,10 @@ export type MemberCredentials = {
     email: string;
     password: string;
 };
+
+export type WithdrawalResponsibleOption = {
+    id: string;
+    name: string;
+    role: UserRole;
+    sector: string;
+};

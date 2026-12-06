@@ -63,12 +63,14 @@ export type WithdrawBasketItemInput = {
 export type WithdrawBasketsInput =
     | {
         items: WithdrawBasketItemInput[];
+        onBehalfOfUserId: string;
         recipientType: "listed";
         beneficiaryId: string;
         justification?: string;
     }
     | {
         items: WithdrawBasketItemInput[];
+        onBehalfOfUserId: string;
         recipientType: "unlisted";
         beneficiaryId?: string;
         justification: string;
@@ -85,6 +87,7 @@ export type BeneficiaryDeliveryItemRecord = {
     basketName: string;
     templateLabel: string | null;
     createdByName: string;
+    registeredByName: string | null;
     createdAtLabel: string;
     monthKey: string;
     monthLabel: string;

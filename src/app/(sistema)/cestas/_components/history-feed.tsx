@@ -114,6 +114,12 @@ export function HistoryFeed({
                                                     <span>{item.createdAtLabel}</span>
                                                     <span aria-hidden="true">•</span>
                                                     <span>{item.createdByName}</span>
+                                                    {item.registeredByName ? (
+                                                        <>
+                                                            <span aria-hidden="true">•</span>
+                                                            <span>Registrado por {item.registeredByName}</span>
+                                                        </>
+                                                    ) : null}
                                                 </div>
                                             </div>
                                         </article>

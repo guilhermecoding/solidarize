@@ -45,6 +45,7 @@ model User {
   createdBasketTemplates BasketTemplate[] @relation("BasketTemplateCreatedBy")
   createdBaskets         Basket[]         @relation("BasketCreatedBy")
   basketHistories        BasketHistory[]  @relation("BasketHistoryCreatedBy")
+  registeredBasketHistories BasketHistory[] @relation("BasketHistoryRegisteredBy")
   auditLogs              AuditLog[]       @relation("AuditLogActor")
 
   @@unique([email])
@@ -356,12 +357,16 @@ model BasketHistory {
   createdById     String?
   createdBy       User?        @relation("BasketHistoryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   createdByName   String
+  registeredById   String?
+  registeredBy     User?        @relation("BasketHistoryRegisteredBy", fields: [registeredById], references: [id], onDelete: SetNull)
+  registeredByName String?
   createdAt       DateTime     @default(now())
 
   @@index([createdAt(sort: Desc)])
   @@index([basketId])
   @@index([beneficiaryId])
   @@index([createdById])
+  @@index([registeredById])
   @@map("basket_history")
   @@schema("public")
 }

@@ -66,8 +66,12 @@ export function WithdrawShell({
             <ol
                 aria-label="Etapas da retirada"
                 className={cn(
-                    "grid gap-2",
-                    stepLabels.length === 2 ? "grid-cols-2" : "grid-cols-3",
+                    "grid gap-1.5 sm:gap-2",
+                    stepLabels.length === 2
+                        ? "grid-cols-2"
+                        : stepLabels.length === 4
+                            ? "grid-cols-4"
+                            : "grid-cols-3",
                 )}
             >
                 {stepLabels.map((label, index) => {
@@ -92,8 +96,9 @@ export function WithdrawShell({
                                 )}
                             />
                             <span
+                                title={`${stepNumber}. ${label}`}
                                 className={cn(
-                                    "truncate text-xs font-medium",
+                                    "truncate text-sm font-medium",
                                     isActive
                                         ? "text-foreground"
                                         : isCompleted

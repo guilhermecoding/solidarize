@@ -5,6 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { serverFailure, serverSuccess, type ServerFailure, type ServerResponse } from "@/@types/server-response";
 import { Prisma } from "@/generated/prisma/client";
 import { beneficiaryFormSchema } from "@/app/(sistema)/beneficiarios/schema";
+import { isUserBanned } from "@/lib/member-access";
 import prisma from "@/lib/prisma";
 import { normalizeSearchKey } from "@/lib/utils";
 import { formatContact, normalizeContact } from "@/lib/validate-contact";
@@ -190,6 +191,7 @@ export async function listBeneficiaries(): Promise<BeneficiaryRecord[]> {
 export async function listBeneficiaryOptions(): Promise<BeneficiaryOptionRecord[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
+    cacheTag(USER_CACHE_TAG);
     cacheLife("minutes");
 
     const rows = await prisma.beneficiary.findMany({
@@ -203,6 +205,25 @@ export async function listBeneficiaryOptions(): Promise<BeneficiaryOptionRecord[
             city: true,
             state: true,
             status: true,
+            assistants: {
+                select: {
+                    user: {
+                        select: {
+                            id: true,
+                            name: true,
+                            role: true,
+                            sector: true,
+                            banned: true,
+                            banExpires: true,
+                        },
+                    },
+                },
+                orderBy: {
+                    user: {
+                        name: "asc",
+                    },
+                },
+            },
         },
     });
 
@@ -215,6 +236,14 @@ export async function listBeneficiaryOptions(): Promise<BeneficiaryOptionRecord[
         city: row.city,
         state: row.state,
         status: isBeneficiaryStatus(row.status) ? row.status : "rejected",
+        assistants: row.assistants
+            .filter((item) => !isUserBanned(item.user))
+            .map((item) => ({
+                id: item.user.id,
+                name: item.user.name,
+                role: item.user.role === "admin" ? "admin" : "member",
+                sector: item.user.sector ?? "",
+            })),
     }));
 }
 

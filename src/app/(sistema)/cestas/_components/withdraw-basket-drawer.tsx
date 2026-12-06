@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAction } from "next-safe-action/hooks";
 import {
+    StarAward02Icon,
     UserIcon,
     UserQuestion01Icon,
 } from "@hugeicons/core-free-icons";
@@ -15,38 +16,46 @@ import {
     WithdrawBeneficiaryStep,
     type WithdrawRecipientSelection,
 } from "@/app/(sistema)/cestas/_components/withdraw-beneficiary-step";
+import { WithdrawResponsibleStep } from "@/app/(sistema)/cestas/_components/withdraw-responsible-step";
 import { WithdrawShell } from "@/app/(sistema)/cestas/_components/withdraw-shell";
 import { WITHDRAWAL_JUSTIFICATION_MIN_LENGTH } from "@/app/(sistema)/cestas/schema";
 import { ResultDialog } from "@/components/shared/result-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { BasketRecord } from "@/services/basket/basket.type";
 import type { BeneficiaryOptionRecord } from "@/services/beneficiary/beneficiary.type";
+import type { WithdrawalResponsibleOption } from "@/services/user/user.type";
 
 type WithdrawBasketDrawerProps = {
     open: boolean;
     baskets: BasketRecord[];
     beneficiaries: BeneficiaryOptionRecord[];
+    admins: WithdrawalResponsibleOption[];
+    currentUserId: string;
     onOpenChange: (open: boolean) => void;
     onSaved: (message: string) => void;
 };
 
-const STEP_LABELS = ["Cestas", "Beneficiário", "Confirmação"] as const;
+const STEP_LABELS = ["Cestas", "Beneficiário", "Responsável", "Confirmação"] as const;
 
 /**
- * Dialog/Drawer em 3 etapas para registrar a retirada de cestas em estoque.
+ * Dialog/Drawer em 4 etapas para registrar a retirada de cestas em estoque.
  */
 export function WithdrawBasketDrawer({
     open,
     baskets,
     beneficiaries,
+    admins,
+    currentUserId,
     onOpenChange,
     onSaved,
 }: WithdrawBasketDrawerProps) {
     const [prevOpen, setPrevOpen] = useState(open);
-    const [step, setStep] = useState<1 | 2 | 3>(1);
+    const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
     const [quantities, setQuantities] = useState<Record<string, number>>({});
     const [recipient, setRecipient] = useState<WithdrawRecipientSelection>({ type: "none" });
     const [justification, setJustification] = useState("");
+    const [responsibleUserId, setResponsibleUserId] = useState<string | null>(null);
     const [submitError, setSubmitError] = useState<string | null>(null);
 
     if (open !== prevOpen) {
@@ -56,6 +65,7 @@ export function WithdrawBasketDrawer({
             setQuantities({});
             setRecipient({ type: "none" });
             setJustification("");
+            setResponsibleUserId(null);
             setSubmitError(null);
         }
     }
@@ -89,6 +99,15 @@ export function WithdrawBasketDrawer({
             ) ?? null
             : null;
 
+    const currentAssistants =
+        recipient.type === "listed" && selectedBeneficiary
+            ? selectedBeneficiary.assistants
+            : [];
+    const selectedResponsible =
+        responsibleUserId
+            ? [...currentAssistants, ...admins].find((item) => item.id === responsibleUserId) ?? null
+            : null;
+
     const canProceedStep1 = baskets.length > 0 && selectedItems.length > 0;
     const canProceedStep2 =
         recipient.type === "listed"
@@ -96,16 +115,42 @@ export function WithdrawBasketDrawer({
             : recipient.type === "unlisted"
                 ? justification.trim().length >= WITHDRAWAL_JUSTIFICATION_MIN_LENGTH
                 : false;
+    const canProceedStep3 = selectedResponsible !== null;
+
+    const stepTitle =
+        step === 1
+            ? "Escolha uma cesta"
+            : step === 2
+                ? "Quem irá receber a cesta?"
+                : step === 3
+                    ? "Retirar em nome de alguém?"
+                    : "Verifique se está correto";
 
     const stepDescription =
         step === 1
             ? "Escolha quais cestas em estoque serão retiradas e informe a quantidade."
             : step === 2
                 ? "Selecione o beneficiário para quem as cestas serão direcionadas."
-                : "Revise as cestas selecionadas e o destinatário antes de confirmar.";
+                : step === 3
+                    ? "Escolha em nome de qual assistente ou administrador a retirada será registrada."
+                    : "Revise as cestas selecionadas, o destinatário e o responsável antes de confirmar.";
+
+    function handleRecipientSelect(nextRecipient: WithdrawRecipientSelection) {
+        const changed =
+            nextRecipient.type !== recipient.type
+            || (nextRecipient.type === "listed"
+                && recipient.type === "listed"
+                && nextRecipient.beneficiaryId !== recipient.beneficiaryId);
+
+        setRecipient(nextRecipient);
+
+        if (changed) {
+            setResponsibleUserId(null);
+        }
+    }
 
     function handleConfirm() {
-        if (!canProceedStep1 || !canProceedStep2 || isPending) {
+        if (!canProceedStep1 || !canProceedStep2 || !selectedResponsible || isPending) {
             return;
         }
 
@@ -117,6 +162,7 @@ export function WithdrawBasketDrawer({
         if (recipient.type === "listed") {
             executeWithdraw({
                 items,
+                onBehalfOfUserId: selectedResponsible.id,
                 recipientType: "listed",
                 beneficiaryId: recipient.beneficiaryId,
                 justification: "",
@@ -127,6 +173,7 @@ export function WithdrawBasketDrawer({
         if (recipient.type === "unlisted") {
             executeWithdraw({
                 items,
+                onBehalfOfUserId: selectedResponsible.id,
                 recipientType: "unlisted",
                 beneficiaryId: "",
                 justification: justification.trim(),
@@ -153,7 +200,9 @@ export function WithdrawBasketDrawer({
                         variant="outline"
                         className="w-full sm:w-auto"
                         disabled={isPending}
-                        onClick={() => setStep((prev) => (prev === 3 ? 2 : 1))}
+                        onClick={() =>
+                            setStep((prev) => (prev === 4 ? 3 : prev === 3 ? 2 : 1))
+                        }
                     >
                         Voltar
                     </Button>
@@ -188,13 +237,22 @@ export function WithdrawBasketDrawer({
                     >
                         Prosseguir
                     </Button>
+                ) : step === 3 ? (
+                    <Button
+                        type="button"
+                        className="w-full sm:w-auto"
+                        disabled={!canProceedStep3}
+                        onClick={() => setStep(4)}
+                    >
+                        Prosseguir
+                    </Button>
                 ) : (
                     <Button
                         type="button"
                         className="w-full sm:w-auto"
                         loading={isPending}
                         loadingText="Registrando"
-                        disabled={!canProceedStep1 || !canProceedStep2}
+                        disabled={!canProceedStep1 || !canProceedStep2 || !canProceedStep3}
                         onClick={handleConfirm}
                     >
                         Confirmar retirada
@@ -204,12 +262,18 @@ export function WithdrawBasketDrawer({
         </>
     );
 
+    const isResponsibleAssistant =
+        selectedResponsible !== null
+        && currentAssistants.some((item) => item.id === selectedResponsible.id);
+    const isResponsibleCurrentUser =
+        selectedResponsible !== null && selectedResponsible.id === currentUserId;
+
     return (
         <>
             <WithdrawShell
                 open={open}
                 onOpenChange={onOpenChange}
-                title="Retirar Cestas"
+                title={stepTitle}
                 description={stepDescription}
                 step={step}
                 stepLabels={STEP_LABELS}
@@ -234,8 +298,17 @@ export function WithdrawBasketDrawer({
                         selection={recipient}
                         justification={justification}
                         disabled={isPending}
-                        onSelect={setRecipient}
+                        onSelect={handleRecipientSelect}
                         onJustificationChange={setJustification}
+                    />
+                ) : step === 3 ? (
+                    <WithdrawResponsibleStep
+                        admins={admins}
+                        assistants={currentAssistants}
+                        currentUserId={currentUserId}
+                        selectedUserId={responsibleUserId}
+                        disabled={isPending}
+                        onSelect={setResponsibleUserId}
                     />
                 ) : (
                     <div className="flex flex-col gap-6">
@@ -290,6 +363,52 @@ export function WithdrawBasketDrawer({
                                 ) : null}
                             </div>
                         </section>
+
+                        {selectedResponsible ? (
+                            <section className="flex flex-col gap-3">
+                                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                                    Retirada em nome de
+                                </h3>
+                                <div className="flex flex-col gap-2 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+                                            <HugeiconsIcon
+                                                icon={isResponsibleAssistant ? UserIcon : StarAward02Icon}
+                                                strokeWidth={2}
+                                                className="size-5"
+                                            />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="truncate font-semibold">
+                                                    {selectedResponsible.name}
+                                                </p>
+                                                {isResponsibleCurrentUser ? (
+                                                    <Badge variant="outline">Você</Badge>
+                                                ) : null}
+                                            </div>
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                {selectedResponsible.sector ? `${selectedResponsible.sector} • ` : ""}
+                                                {isResponsibleAssistant
+                                                    ? "Assistente do beneficiário"
+                                                    : "Administrador do sistema"}
+                                                {!isResponsibleCurrentUser ? " • Registrado por você" : ""}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <Badge
+                                        variant={isResponsibleAssistant ? "secondary" : "default"}
+                                        className="self-start sm:self-center"
+                                    >
+                                        {isResponsibleAssistant
+                                            ? selectedResponsible.role === "admin"
+                                                ? "Assistente · Admin"
+                                                : "Assistente"
+                                            : "Administrador"}
+                                    </Badge>
+                                </div>
+                            </section>
+                        ) : null}
                     </div>
                 )}
             </WithdrawShell>

@@ -10,6 +10,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { WITHDRAWAL_JUSTIFICATION_MIN_LENGTH } from "@/app/(sistema)/cestas/schema";
+import SeparatorSection from "@/components/separator-section";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -184,106 +185,109 @@ export function WithdrawBeneficiaryStep({
                 </div>
 
                 {/* Lista de beneficiários cadastrados (um card por linha) */}
-                {filteredBeneficiaries.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">
-                        {beneficiaries.length === 0
-                            ? "Nenhum beneficiário cadastrado no sistema."
-                            : "Nenhum beneficiário encontrado para a busca informada."}
-                    </div>
-                ) : (
-                    filteredBeneficiaries.map((beneficiary) => {
-                        const isNotApproved = beneficiary.status !== "approved";
-                        const isCardDisabled = disabled || isNotApproved;
-                        const isSelected =
-                            !isNotApproved
-                            && selection.type === "listed"
-                            && selection.beneficiaryId === beneficiary.id;
+                <div className="flex flex-col gap-3">
+                    <SeparatorSection title="Cadastrados" />
+                    {filteredBeneficiaries.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">
+                            {beneficiaries.length === 0
+                                ? "Nenhum beneficiário cadastrado no sistema."
+                                : "Nenhum beneficiário encontrado para a busca informada."}
+                        </div>
+                    ) : (
+                        filteredBeneficiaries.map((beneficiary) => {
+                            const isNotApproved = beneficiary.status !== "approved";
+                            const isCardDisabled = disabled || isNotApproved;
+                            const isSelected =
+                                !isNotApproved
+                                && selection.type === "listed"
+                                && selection.beneficiaryId === beneficiary.id;
 
-                        return (
-                            <button
-                                key={beneficiary.id}
-                                type="button"
-                                role="radio"
-                                aria-checked={isSelected}
-                                disabled={isCardDisabled}
-                                onClick={() => {
-                                    if (isCardDisabled) {
-                                        return;
-                                    }
+                            return (
+                                <button
+                                    key={beneficiary.id}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={isSelected}
+                                    disabled={isCardDisabled}
+                                    onClick={() => {
+                                        if (isCardDisabled) {
+                                            return;
+                                        }
 
-                                    onSelect(
-                                        isSelected
-                                            ? { type: "none" }
-                                            : { type: "listed", beneficiaryId: beneficiary.id },
-                                    );
-                                }}
-                                className={cn(
-                                    "relative flex w-full flex-col gap-2 rounded-2xl border bg-card p-4 text-left text-card-foreground transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:flex-row sm:items-center sm:justify-between",
-                                    isCardDisabled
-                                        ? "cursor-not-allowed opacity-50"
-                                        : "cursor-pointer hover:border-foreground/25",
-                                    isSelected &&
-                                        "border-emerald-500/70 bg-emerald-500/5 ring-1 ring-emerald-500/20 dark:bg-emerald-500/10",
-                                )}
-                            >
-                                {isSelected ? (
-                                    <span
-                                        aria-hidden="true"
-                                        className="absolute -top-2 -left-2 z-10 flex size-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm ring-2 ring-background"
-                                    >
-                                        <HugeiconsIcon
-                                            icon={Tick02Icon}
-                                            strokeWidth={2.5}
-                                            className="size-3.5"
-                                        />
-                                    </span>
-                                ) : null}
-
-                                <div className="flex min-w-0 flex-1 items-center gap-3">
-                                    <span
-                                        className={cn(
-                                            "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                                        onSelect(
                                             isSelected
-                                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                                : "bg-muted text-muted-foreground",
-                                        )}
-                                    >
-                                        <HugeiconsIcon
-                                            icon={UserIcon}
-                                            strokeWidth={2}
-                                            className="size-5"
-                                        />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold sm:text-base">
-                                            {beneficiary.name}
-                                        </p>
-                                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                                            <span>{beneficiary.ageLabel}</span>
-                                            {beneficiary.cpf ? (
-                                                <>
-                                                    <span aria-hidden="true">•</span>
-                                                    <span className="font-mono">{beneficiary.cpf}</span>
-                                                </>
-                                            ) : null}
-                                            <span aria-hidden="true">•</span>
-                                            <span className="truncate">
-                                                {beneficiary.neighborhood}, {beneficiary.city}/{beneficiary.state}
-                                            </span>
+                                                ? { type: "none" }
+                                                : { type: "listed", beneficiaryId: beneficiary.id },
+                                        );
+                                    }}
+                                    className={cn(
+                                        "relative flex w-full flex-col gap-2 rounded-2xl border bg-card p-4 text-left text-card-foreground transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:flex-row sm:items-center sm:justify-between",
+                                        isCardDisabled
+                                            ? "cursor-not-allowed opacity-50"
+                                            : "cursor-pointer hover:border-foreground/25",
+                                        isSelected &&
+                                            "border-emerald-500/70 bg-emerald-500/5 ring-1 ring-emerald-500/20 dark:bg-emerald-500/10",
+                                    )}
+                                >
+                                    {isSelected ? (
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute -top-2 -left-2 z-10 flex size-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm ring-2 ring-background"
+                                        >
+                                            <HugeiconsIcon
+                                                icon={Tick02Icon}
+                                                strokeWidth={2.5}
+                                                className="size-3.5"
+                                            />
+                                        </span>
+                                    ) : null}
+
+                                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                                        <span
+                                            className={cn(
+                                                "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                                                isSelected
+                                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                                    : "bg-muted text-muted-foreground",
+                                            )}
+                                        >
+                                            <HugeiconsIcon
+                                                icon={UserIcon}
+                                                strokeWidth={2}
+                                                className="size-5"
+                                            />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-semibold sm:text-base">
+                                                {beneficiary.name}
+                                            </p>
+                                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                                                <span>{beneficiary.ageLabel}</span>
+                                                {beneficiary.cpf ? (
+                                                    <>
+                                                        <span aria-hidden="true">•</span>
+                                                        <span className="font-mono">{beneficiary.cpf}</span>
+                                                    </>
+                                                ) : null}
+                                                <span aria-hidden="true">•</span>
+                                                <span className="truncate">
+                                                    {beneficiary.neighborhood}, {beneficiary.city}/{beneficiary.state}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <Badge
-                                    variant={beneficiary.status === "approved" ? "success" : "muted"}
-                                    className="self-start sm:self-center"
-                                >
-                                    {beneficiaryStatusLabels[beneficiary.status]}
-                                </Badge>
-                            </button>
-                        );
-                    })
-                )}
+                                    <Badge
+                                        variant={beneficiary.status === "approved" ? "success" : "muted"}
+                                        className="self-start sm:self-center"
+                                    >
+                                        {beneficiaryStatusLabels[beneficiary.status]}
+                                    </Badge>
+                                </button>
+                            );
+                        })
+                    )}
+                </div>
             </div>
         </div>
     );
