@@ -46,7 +46,13 @@ export type Member = {
     cpf: string;
     email: string;
     contact: string;
-    address: string;
+    street: string;
+    number: string;
+    complement: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+    sector: string;
     dateOfBirth: string;
     gender: UserGender;
     role: UserRole;
@@ -59,7 +65,13 @@ export type MemberInput = {
     cpf: string;
     email: string;
     contact: string;
-    address: string;
+    street: string;
+    number: string;
+    complement: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+    sector: string;
     dateOfBirth: string;
     gender: UserGender;
     role: UserRole;
@@ -85,4 +97,20 @@ export type SetMemberPasswordInput = {
 export type MemberCredentials = {
     email: string;
     password: string;
+};
+
+export type WithdrawalResponsibleOption = {
+    id: string;
+    name: string;
+    role: UserRole;
+    sector: string;
+};
+
+export type UserProfile = Omit<Member, "role" | "access" | "permission">;
+
+export type ProfileInput = Omit<MemberInput, "role" | "access" | "permission">;
+
+export type ChangeOwnPasswordInput = {
+    password: string;
+    newPassword: string;
 };

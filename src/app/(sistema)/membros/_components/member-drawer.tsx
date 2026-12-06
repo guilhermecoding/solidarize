@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useAction } from "next-safe-action/hooks";
-import { createMemberAction, deleteMemberAction, setMemberPasswordAction, updateMemberAction } from "@/app/(sistema)/membros/action";
+import {
+    createMemberAction,
+    deleteMemberAction,
+    searchMemberSectorsAction,
+    setMemberPasswordAction,
+    updateMemberAction,
+} from "@/app/(sistema)/membros/action";
 import { MemberDangerZoneDialog } from "@/app/(sistema)/membros/_components/member-danger-zone-dialog";
 import { MemberPasswordDialog } from "@/app/(sistema)/membros/_components/member-password-dialog";
 import { AdminPasswordDialog } from "@/components/shared/admin-password-dialog";
+import { AutocompleteField } from "@/components/shared/autocomplete-field";
+import { PlaceAutocompleteField } from "@/components/shared/place-autocomplete-field";
 import { ResultDialog } from "@/components/shared/result-dialog";
 import { memberFormSchema, type MemberFormValues } from "@/app/(sistema)/membros/schema";
 import { Button } from "@/components/ui/button";
@@ -47,9 +55,11 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { notify } from "@/lib/notify";
 import { formatContact } from "@/lib/validate-contact";
 import { formatCpf } from "@/lib/validate-cpf";
 import { formatDateOfBirthInput } from "@/lib/validate-date-of-birth";
+import { brazilianStates } from "@/services/beneficiary/beneficiary.type";
 import {
     userAccessLabels,
     userGenderLabels,
@@ -67,7 +77,48 @@ import {
 } from "@/services/user/user.type";
 import SeparatorSection from "@/components/separator-section";
 import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
-import { BirthdayCakeIcon, Call02Icon, IdCardIcon, Key01Icon, Location01Icon, Mail02Icon, PowerIcon, SquareLock01Icon, StarAward02Icon, UserCircleIcon, UserRemove01Icon, VenusAndMarsIcon } from "@hugeicons/core-free-icons";
+import { BirthdayCakeIcon, Briefcase01Icon, Call02Icon, IdCardIcon, Key01Icon, Location01Icon, Mail02Icon, PowerIcon, SquareLock01Icon, StarAward02Icon, UserCircleIcon, UserRemove01Icon, VenusAndMarsIcon } from "@hugeicons/core-free-icons";
+
+function extractValidationMessage(validationErrors: unknown): string | null {
+    if (!validationErrors || typeof validationErrors !== "object") {
+        return null;
+    }
+
+    if (Array.isArray(validationErrors)) {
+        for (const item of validationErrors) {
+            if (typeof item === "string" && item.trim().length > 0) {
+                return item;
+            }
+            const nested = extractValidationMessage(item);
+            if (nested) {
+                return nested;
+            }
+        }
+        return null;
+    }
+
+    const record = validationErrors as Record<string, unknown>;
+    if (Array.isArray(record._errors)) {
+        const firstError = record._errors.find(
+            (item): item is string => typeof item === "string" && item.trim().length > 0,
+        );
+        if (firstError) {
+            return firstError;
+        }
+    }
+
+    for (const [key, value] of Object.entries(record)) {
+        if (key === "_errors") {
+            continue;
+        }
+        const nested = extractValidationMessage(value);
+        if (nested) {
+            return nested;
+        }
+    }
+
+    return null;
+}
 
 const takenFieldMessages = {
     "Este CPF já está em uso.": {
@@ -85,7 +136,13 @@ const emptyMemberFormValues: MemberFormValues = {
     cpf: "",
     email: "",
     contact: "",
-    address: "",
+    street: "",
+    number: "",
+    complement: "",
+    neighborhood: "",
+    city: "",
+    state: "",
+    sector: "",
     dateOfBirth: "",
     gender: "unspecified",
     role: "member",
@@ -96,6 +153,9 @@ const emptyMemberFormValues: MemberFormValues = {
 type MemberDrawerProps = {
     open: boolean;
     member: Member | null;
+    initialNeighborhoods: string[];
+    initialCities: string[];
+    initialSectors: string[];
     currentUserId: string;
     onOpenChange: (open: boolean) => void;
     onCreated: (credentials: MemberCredentials, message: string) => void;
@@ -105,6 +165,9 @@ type MemberDrawerProps = {
 export function MemberDrawer({
     open,
     member,
+    initialNeighborhoods,
+    initialCities,
+    initialSectors,
     currentUserId,
     onOpenChange,
     onCreated,
@@ -163,6 +226,9 @@ export function MemberDrawer({
         <MemberForm
             key={member?.id ?? "new"}
             member={member}
+            initialNeighborhoods={initialNeighborhoods}
+            initialCities={initialCities}
+            initialSectors={initialSectors}
             surface={isMobile ? "drawer" : "dialog"}
             canChangePassword={canChangePassword}
             canDelete={canDelete}
@@ -297,6 +363,9 @@ export function MemberDrawer({
 
 function MemberForm({
     member,
+    initialNeighborhoods,
+    initialCities,
+    initialSectors,
     surface,
     canChangePassword,
     canDelete,
@@ -306,6 +375,9 @@ function MemberForm({
     onUpdated,
 }: {
     member: Member | null;
+    initialNeighborhoods: string[];
+    initialCities: string[];
+    initialSectors: string[];
     surface: "drawer" | "dialog";
     canChangePassword: boolean;
     canDelete: boolean;
@@ -314,8 +386,37 @@ function MemberForm({
     onCreated: (credentials: MemberCredentials, message: string) => void;
     onUpdated: (message: string) => void;
 }) {
+    const formId = useId();
+    const formRef = useRef<HTMLFormElement>(null);
     const [takenField, setTakenField] = useState<"cpf" | "email" | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
+
+    const scrollToField = useCallback((fieldName: string) => {
+        window.requestAnimationFrame(() => {
+            const formElement = formRef.current;
+            if (!formElement || !fieldName) {
+                return;
+            }
+
+            const escapedFieldName =
+                typeof CSS !== "undefined" ? CSS.escape(fieldName) : fieldName;
+            const target = formElement.querySelector<HTMLElement>(
+                `[id="${escapedFieldName}"], [name="${escapedFieldName}"]`,
+            );
+
+            if (!target) {
+                return;
+            }
+
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.focus({ preventScroll: true });
+        });
+    }, []);
+
+    const handleSearchSectors = useCallback(async (query: string) => {
+        const result = await searchMemberSectorsAction({ query });
+        return result?.data ?? [];
+    }, []);
 
     function showActionError(message: string) {
         const taken = takenFieldMessages[message as keyof typeof takenFieldMessages];
@@ -327,6 +428,8 @@ function MemberForm({
         }
 
         setTakenField(taken.field);
+        notify("error", taken.message);
+        scrollToField(taken.field);
     }
 
     const { execute: createMember, isPending: isCreating } = useAction(createMemberAction, {
@@ -339,7 +442,10 @@ function MemberForm({
             onCreated(data.data, data.message ?? "Membro adicionado com sucesso.");
         },
         onError: ({ error }) => {
-            setSaveError(error.serverError ?? "Não foi possível adicionar o membro.");
+            const validationMessage = extractValidationMessage(error.validationErrors);
+            setSaveError(
+                validationMessage ?? error.serverError ?? "Não foi possível adicionar o membro.",
+            );
         },
     });
     const { execute: updateMember, isPending: isUpdating } = useAction(updateMemberAction, {
@@ -352,7 +458,10 @@ function MemberForm({
             onUpdated(data.message ?? "Membro atualizado com sucesso.");
         },
         onError: ({ error }) => {
-            setSaveError(error.serverError ?? "Não foi possível editar o membro.");
+            const validationMessage = extractValidationMessage(error.validationErrors);
+            setSaveError(
+                validationMessage ?? error.serverError ?? "Não foi possível editar o membro.",
+            );
         },
     });
     const isPending = isCreating || isUpdating;
@@ -375,7 +484,8 @@ function MemberForm({
     return (
         <>
             <form
-                id="member-form"
+                ref={formRef}
+                id={formId}
                 className={
                     surface === "dialog"
                         ? "min-h-0 flex-1 overflow-y-auto px-6 py-4"
@@ -384,7 +494,23 @@ function MemberForm({
                 noValidate
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.handleSubmit();
+                    const parsed = memberFormSchema.safeParse(form.state.values);
+
+                    if (!parsed.success) {
+                        const firstIssue = parsed.error.issues[0];
+                        const firstFieldName = firstIssue?.path[0];
+
+                        notify(
+                            "error",
+                            firstIssue?.message ?? "Verifique os campos obrigatórios antes de salvar.",
+                        );
+
+                        if (typeof firstFieldName === "string") {
+                            scrollToField(firstFieldName);
+                        }
+                    }
+
+                    void form.handleSubmit();
                 }}
             >
                 <FieldGroup>
@@ -487,15 +613,104 @@ function MemberForm({
                             )}
                         </form.Field>
                     </div>
-                    <form.Field name="address">
+                    <SeparatorSection title="Endereço" />
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <form.Field name="street">
+                            {(field) => (
+                                <TextField
+                                    field={field}
+                                    label="Rua"
+                                    placeholder="Ex: Rua das Flores"
+                                    autoComplete="street-address"
+                                    attempts={submissionAttempts}
+                                    icon={Location01Icon}
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="number">
+                            {(field) => (
+                                <TextField
+                                    field={field}
+                                    label="Número"
+                                    placeholder="Ex: 123 ou 123A"
+                                    maxLength={20}
+                                    attempts={submissionAttempts}
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="complement">
+                            {(field) => (
+                                <TextField
+                                    field={field}
+                                    label="Complemento"
+                                    placeholder="Ex: Casa, Apto 101"
+                                    maxLength={120}
+                                    attempts={submissionAttempts}
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="neighborhood">
+                            {(field) => (
+                                <PlaceAutocompleteField
+                                    field={field}
+                                    placeField="neighborhood"
+                                    label="Bairro"
+                                    placeholder="Ex: Centro"
+                                    maxLength={100}
+                                    attempts={submissionAttempts}
+                                    initialSuggestions={initialNeighborhoods}
+                                    helperText="Pré-busca disponível"
+                                    required
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="city">
+                            {(field) => (
+                                <PlaceAutocompleteField
+                                    field={field}
+                                    placeField="city"
+                                    label="Cidade"
+                                    placeholder="Ex: Uberlândia"
+                                    maxLength={100}
+                                    attempts={submissionAttempts}
+                                    initialSuggestions={initialCities}
+                                    helperText="Pré-busca disponível"
+                                    required
+                                />
+                            )}
+                        </form.Field>
+                        <form.Field name="state">
+                            {(field) => (
+                                <ChoiceField
+                                    field={field}
+                                    label="UF"
+                                    attempts={submissionAttempts}
+                                    placeholder="Selecione"
+                                    options={brazilianStates.map((uf) => ({
+                                        value: uf,
+                                        label: uf,
+                                    }))}
+                                    onChange={(value) => field.handleChange(value ?? "")}
+                                />
+                            )}
+                        </form.Field>
+                    </div>
+
+                    <SeparatorSection title="Atribuição" />
+
+                    <form.Field name="sector">
                         {(field) => (
-                            <TextField
+                            <AutocompleteField
                                 field={field}
-                                label="Endereço"
-                                placeholder="Ex: Rua das Flores, 123"
-                                autoComplete="street-address"
+                                label="Setor"
+                                placeholder="Ex: Logística"
+                                maxLength={100}
                                 attempts={submissionAttempts}
-                                icon={Location01Icon}
+                                initialSuggestions={initialSectors}
+                                helperText="Pré-busca disponível"
+                                onSearch={handleSearchSectors}
+                                icon={Briefcase01Icon}
+                                required
                             />
                         )}
                     </form.Field>
@@ -590,7 +805,7 @@ function MemberForm({
                     </DialogClose>
                     <Button
                         type="submit"
-                        form="member-form"
+                        form={formId}
                         loading={isPending}
                         loadingText="Salvando"
                     >
@@ -601,7 +816,7 @@ function MemberForm({
                 <DrawerFooter>
                     <Button
                         type="submit"
-                        form="member-form"
+                        form={formId}
                         loading={isPending}
                         loadingText="Salvando"
                     >
@@ -717,6 +932,7 @@ function ChoiceField({
     attempts,
     options,
     onChange,
+    placeholder,
     icon,
 }: {
     field: ChoiceFieldApi;
@@ -724,6 +940,7 @@ function ChoiceField({
     attempts: number;
     options: Array<{ value: string; label: string }>;
     onChange: (value: string | null) => void;
+    placeholder?: string;
     icon?: IconSvgElement;
 }) {
     const errors = visibleErrors(field, attempts);
@@ -735,14 +952,18 @@ function ChoiceField({
                 {icon && <HugeiconsIcon icon={icon} strokeWidth={2} className="pointer-events-none size-4" />}
                 <FieldLabel htmlFor={field.name} required>{label}</FieldLabel>
             </div>
-            <Select value={field.state.value} items={options} onValueChange={onChange}>
+            <Select
+                value={field.state.value === "" ? null : field.state.value}
+                items={options}
+                onValueChange={onChange}
+            >
                 <SelectTrigger
                     id={field.name}
                     className="text-base"
                     aria-invalid={invalid || undefined}
                     onBlur={field.handleBlur}
                 >
-                    <SelectValue />
+                    <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent>
                     {options.map((option) => (
@@ -810,7 +1031,13 @@ function toFormValues(member: Member): MemberFormValues {
         cpf: member.cpf,
         email: member.email,
         contact: member.contact,
-        address: member.address,
+        street: member.street,
+        number: member.number,
+        complement: member.complement,
+        neighborhood: member.neighborhood,
+        city: member.city,
+        state: member.state,
+        sector: member.sector,
         dateOfBirth: member.dateOfBirth,
         gender: member.gender,
         role: member.role,

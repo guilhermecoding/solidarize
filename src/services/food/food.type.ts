@@ -116,6 +116,7 @@ export type HistoryItemRecord = {
     detail?: string | null;
     createdAtLabel: string;
     createdByName: string;
+    registeredByName?: string | null;
     dayKey: string;
     dayLabel: string;
 };

@@ -23,7 +23,13 @@ model User {
   contact       String
   dateOfBirth   DateTime
   gender        String    @default("unspecified")
-  address       String?
+  street        String?
+  number        String?
+  complement    String?
+  neighborhood  String?
+  city          String?
+  state         String?
+  sector        String?
   role          String    @default("member")
   permission    String    @default("read")
   banned        Boolean   @default(false)
@@ -39,6 +45,7 @@ model User {
   createdBasketTemplates BasketTemplate[] @relation("BasketTemplateCreatedBy")
   createdBaskets         Basket[]         @relation("BasketCreatedBy")
   basketHistories        BasketHistory[]  @relation("BasketHistoryCreatedBy")
+  registeredBasketHistories BasketHistory[] @relation("BasketHistoryRegisteredBy")
   auditLogs              AuditLog[]       @relation("AuditLogActor")
 
   @@unique([email])
@@ -105,6 +112,8 @@ model Beneficiary {
   name          String
   cpf           String?
   street        String
+  number        String                 @default("")
+  complement    String                 @default("")
   neighborhood  String
   city          String
   state         String
@@ -167,6 +176,8 @@ model FamilyMember {
   kinship        String
   cpf            String?
   street         String?
+  number         String?
+  complement     String?
   neighborhood   String?
   city           String?
   state          String?
@@ -346,12 +357,16 @@ model BasketHistory {
   createdById     String?
   createdBy       User?        @relation("BasketHistoryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   createdByName   String
+  registeredById   String?
+  registeredBy     User?        @relation("BasketHistoryRegisteredBy", fields: [registeredById], references: [id], onDelete: SetNull)
+  registeredByName String?
   createdAt       DateTime     @default(now())
 
   @@index([createdAt(sort: Desc)])
   @@index([basketId])
   @@index([beneficiaryId])
   @@index([createdById])
+  @@index([registeredById])
   @@map("basket_history")
   @@schema("public")
 }
@@ -398,5 +413,22 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId])
   @@map("audit_log")
+  @@schema("public")
+}
+
+model Organization {
+  id           String   @id @default("default")
+  name         String
+  type         String
+  street       String?
+  number       String?
+  neighborhood String?
+  city         String?
+  state        String?
+  contact      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("organization")
   @@schema("public")
 }

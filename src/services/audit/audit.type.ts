@@ -1,10 +1,11 @@
-export const auditCategories = ["all", "member", "beneficiary", "auth"] as const;
+export const auditCategories = ["all", "member", "beneficiary", "organization", "auth"] as const;
 export type AuditCategory = (typeof auditCategories)[number];
 
 export const auditCategoryLabels: Record<AuditCategory, string> = {
     all: "Todos",
     member: "Membros",
     beneficiary: "Beneficiários",
+    organization: "Organização",
     auth: "Autenticação",
 };
 
@@ -12,6 +13,7 @@ export const auditCategorySlugs = {
     todos: "all",
     membros: "member",
     beneficiarios: "beneficiary",
+    organizacao: "organization",
     autenticacao: "auth",
 } as const satisfies Record<string, AuditCategory>;
 
@@ -19,6 +21,7 @@ export const auditCategoryToSlug: Record<AuditCategory, string> = {
     all: "todos",
     member: "membros",
     beneficiary: "beneficiarios",
+    organization: "organizacao",
     auth: "autenticacao",
 };
 
@@ -32,6 +35,7 @@ export const auditActions = [
     "beneficiary.create",
     "beneficiary.update",
     "beneficiary.delete",
+    "organization.update",
     "auth.login_success",
     "auth.login_failed",
     "auth.login_rate_limited",
@@ -41,7 +45,7 @@ export const auditActions = [
 
 export type AuditAction = (typeof auditActions)[number];
 
-export type AuditEntityType = "user" | "beneficiary" | "auth";
+export type AuditEntityType = "user" | "beneficiary" | "organization" | "auth";
 export type AuditSeverity = "info" | "warning" | "danger";
 
 export type AuditLogItemRecord = {

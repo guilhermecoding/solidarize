@@ -1,4 +1,4 @@
-import { UserRemove01Icon } from "@hugeicons/core-free-icons";
+import { UserRoundXIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { RetirarCestaPanel } from "@/app/(sistema)/retirar-cesta/_components/retirar-cesta-panel";
@@ -25,9 +25,9 @@ export async function RetirarCestaSection() {
         return (
             <>
                 <TitlePage title="Retirar cesta" />
-                <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card px-6 py-16 text-center text-muted-foreground">
-                    <HugeiconsIcon icon={UserRemove01Icon} strokeWidth={2} className="size-10" />
-                    <p className="text-base font-semibold text-foreground">
+                <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-muted-foreground">
+                    <HugeiconsIcon icon={UserRoundXIcon} strokeWidth={2} className="size-18" />
+                    <p className="font-medium text-lg">
                         Nenhum usuário vinculado e aprovado para este benefício
                     </p>
                 </div>

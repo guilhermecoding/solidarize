@@ -159,6 +159,7 @@ export function FoodsListPanel({
                                     <Button
                                         variant="outline"
                                         size="icon-sm"
+                                        nativeButton={false}
                                         className="border-foreground/20"
                                         aria-label="Página anterior"
                                         render={
@@ -185,6 +186,7 @@ export function FoodsListPanel({
                                     <Button
                                         variant="outline"
                                         size="icon-sm"
+                                        nativeButton={false}
                                         className="border-foreground/20"
                                         aria-label="Próxima página"
                                         render={

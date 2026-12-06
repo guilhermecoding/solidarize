@@ -5,7 +5,7 @@ import { BeneficiaryRecordView } from "@/app/(sistema)/beneficiarios/_components
 import TitlePage from "@/components/title-page";
 import { getCurrentUser } from "@/lib/current-user";
 import { hasReadAccess, hasWriteAccess } from "@/lib/member-access";
-import { getBeneficiary } from "@/services/beneficiary/beneficiary.service";
+import { getBeneficiary, listInitialPlaces } from "@/services/beneficiary/beneficiary.service";
 import type { BeneficiaryAssistantRecord } from "@/services/beneficiary/beneficiary.type";
 import { listMembers } from "@/services/user/user.service";
 
@@ -17,9 +17,10 @@ export async function BeneficiaryDetailSection({ id }: { id: string }) {
     }
 
     const canWrite = hasWriteAccess(user);
-    const [beneficiary, assistants] = await Promise.all([
+    const [beneficiary, assistants, initialPlaces] = await Promise.all([
         getBeneficiary(id),
         canWrite ? listAssistantOptions() : Promise.resolve([]),
+        canWrite ? listInitialPlaces(5) : Promise.resolve({ neighborhoods: [], cities: [] }),
     ]);
 
     if (!beneficiary) {
@@ -36,6 +37,8 @@ export async function BeneficiaryDetailSection({ id }: { id: string }) {
                 <BeneficiaryEditor
                     beneficiary={beneficiary}
                     assistants={assistants}
+                    initialNeighborhoods={initialPlaces.neighborhoods}
+                    initialCities={initialPlaces.cities}
                     canWrite={canWrite}
                 />
             </div>
