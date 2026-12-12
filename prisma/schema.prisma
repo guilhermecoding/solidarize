@@ -114,6 +114,7 @@ model Beneficiary {
   street        String
   number        String                 @default("")
   complement    String                 @default("")
+  reference     String?
   neighborhood  String
   city          String
   state         String

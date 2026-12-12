@@ -99,7 +99,7 @@ const memberSelect = {
 export async function listMembers(): Promise<Member[]> {
     "use cache";
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const users = await prisma.user.findMany({
         select: memberSelect,
@@ -115,7 +115,7 @@ export async function listMembers(): Promise<Member[]> {
 export async function listActiveAdmins(): Promise<WithdrawalResponsibleOption[]> {
     "use cache";
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const admins = await prisma.user.findMany({
         where: { role: "admin" },
@@ -146,7 +146,7 @@ export async function listActiveAdmins(): Promise<WithdrawalResponsibleOption[]>
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
     "use cache";
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -329,7 +329,7 @@ export async function changeMyPassword(
 export async function searchMembers(query: string): Promise<Member[]> {
     "use cache";
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const nameWords = query.match(/\p{L}+/gu) ?? [];
     const digits = query.replace(/\D/g, "");
@@ -376,7 +376,7 @@ export async function searchMembers(query: string): Promise<Member[]> {
 export async function listInitialMemberSectors(limit = 5): Promise<string[]> {
     "use cache";
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
 
@@ -424,7 +424,7 @@ export async function searchMemberSectors(query: string): Promise<string[]> {
 async function searchMemberSectorsCached(normalizedKey: string): Promise<string[]> {
     "use cache";
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const words = normalizedKey.split(" ").filter(Boolean);
 

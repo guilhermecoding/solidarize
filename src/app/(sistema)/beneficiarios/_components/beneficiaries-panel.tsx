@@ -13,10 +13,50 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMemberAccess } from "@/hooks/use-member-access";
 import { notify } from "@/lib/notify";
+import { normalizeSearchKey } from "@/lib/utils";
 import type { BeneficiaryAssistantRecord, BeneficiaryRecord } from "@/services/beneficiary/beneficiary.type";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const PAGE_SIZE = 10;
+
+type BeneficiaryLetterGroup = {
+    letter: string;
+    items: BeneficiaryRecord[];
+};
+
+function initialLetter(name: string): string {
+    const first = name.trim().charAt(0);
+
+    if (!first) {
+        return "#";
+    }
+
+    const base = normalizeSearchKey(first).toLocaleUpperCase("pt-BR");
+
+    return /\p{L}/u.test(base) ? base : "#";
+}
+
+function compareBeneficiaryNames(left: BeneficiaryRecord, right: BeneficiaryRecord): number {
+    return left.name.localeCompare(right.name, "pt-BR", { sensitivity: "base" });
+}
+
+function groupBeneficiariesByInitial(beneficiaries: BeneficiaryRecord[]): BeneficiaryLetterGroup[] {
+    const groups: BeneficiaryLetterGroup[] = [];
+
+    for (const beneficiary of beneficiaries) {
+        const letter = initialLetter(beneficiary.name);
+        const current = groups.at(-1);
+
+        if (current?.letter === letter) {
+            current.items.push(beneficiary);
+            continue;
+        }
+
+        groups.push({ letter, items: [beneficiary] });
+    }
+
+    return groups;
+}
 
 type BeneficiariesPanelProps = {
     beneficiaries: BeneficiaryRecord[];
@@ -51,13 +91,14 @@ export function BeneficiariesPanel({
         setPage(1);
     }
 
-    const displayedBeneficiaries = trimmedQuery ? results : beneficiaries;
+    const displayedBeneficiaries = (trimmedQuery ? results : beneficiaries).toSorted(compareBeneficiaryNames);
     const pageCount = Math.max(1, Math.ceil(displayedBeneficiaries.length / PAGE_SIZE));
     const currentPage = Math.min(page, pageCount);
     const pageBeneficiaries = displayedBeneficiaries.slice(
         (currentPage - 1) * PAGE_SIZE,
         currentPage * PAGE_SIZE,
     );
+    const beneficiaryGroups = groupBeneficiariesByInitial(pageBeneficiaries);
 
     useEffect(() => {
         if (!trimmedQuery) {
@@ -155,29 +196,34 @@ export function BeneficiariesPanel({
                         <span className="text-sm font-medium md:text-lg">Nenhum beneficiário encontrado</span>
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-3">
-                        {pageBeneficiaries.map((beneficiary) => (
-                            <article
-                                key={beneficiary.id}
-                                className="flex items-center gap-3 rounded-xl border bg-background px-4 py-3"
-                            >
-                                <Link href={`/beneficiarios/${beneficiary.id}`} className="min-w-0 flex-1">
-                                    <p className="truncate font-medium">{beneficiary.name}</p>
-                                    <p className="text-sm text-muted-foreground">{beneficiary.ageLabel}</p>
-                                </Link>
-                                {canWrite ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        className="text-muted-foreground hover:text-foreground"
-                                        aria-label={`Editar ${beneficiary.name}`}
-                                        onClick={() => openEdit(beneficiary)}
+                    <div className="flex flex-col gap-6">
+                        {beneficiaryGroups.map((group) => (
+                            <section key={group.letter} className="flex flex-col gap-3">
+                                <h2 className="text-lg font-medium text-foreground/40">{group.letter}</h2>
+                                {group.items.map((beneficiary) => (
+                                    <article
+                                        key={beneficiary.id}
+                                        className="flex items-center gap-3 rounded-xl border bg-background px-4 py-3"
                                     >
-                                        <HugeiconsIcon icon={Edit03Icon} strokeWidth={2} className="size-5" />
-                                    </Button>
-                                ) : null}
-                            </article>
+                                        <Link href={`/beneficiarios/${beneficiary.id}`} className="min-w-0 flex-1">
+                                            <p className="truncate font-medium">{beneficiary.name}</p>
+                                            <p className="text-sm text-muted-foreground">{beneficiary.ageLabel}</p>
+                                        </Link>
+                                        {canWrite ? (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                className="text-muted-foreground hover:text-foreground"
+                                                aria-label={`Editar ${beneficiary.name}`}
+                                                onClick={() => openEdit(beneficiary)}
+                                            >
+                                                <HugeiconsIcon icon={Edit03Icon} strokeWidth={2} className="size-5" />
+                                            </Button>
+                                        ) : null}
+                                    </article>
+                                ))}
+                            </section>
                         ))}
                     </div>
                 )}

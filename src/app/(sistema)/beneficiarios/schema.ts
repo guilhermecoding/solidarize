@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
     ADDRESS_COMPLEMENT_MAX_LENGTH,
     ADDRESS_NUMBER_MAX_LENGTH,
+    ADDRESS_REFERENCE_MAX_LENGTH,
     isOptionalAddressNumberValid,
     isValidAddressNumber,
 } from "@/lib/validate-address";
@@ -23,10 +24,8 @@ import {
     type BeneficiaryInput,
 } from "@/services/beneficiary/beneficiary.type";
 
-const contactSchema = z
-    .string()
-    .trim()
-    .refine(isValidContact, "Informe um contato no formato (XX) XXXXX-XXXX ou (XX) XXXX-XXXX.");
+const CONTACT_FORMAT_MESSAGE =
+    "Informe um contato no formato (XX) XXXXX-XXXX ou (XX) XXXX-XXXX.";
 
 const optionalCpfSchema = z
     .string()
@@ -80,12 +79,33 @@ function requiredChoice(values: readonly string[], message: string) {
     return z.string().trim().refine((value) => values.includes(value), message);
 }
 
-function contactListSchema(required: boolean) {
-    const list = z.array(contactSchema).superRefine((contacts, ctx) => {
+function contactListSchema() {
+    return z.array(z.string().trim()).superRefine((contacts, ctx) => {
         const seen = new Set<string>();
 
         contacts.forEach((contact, index) => {
             const digits = normalizeContact(contact);
+
+            if (digits.length === 0) {
+                if (index > 0) {
+                    ctx.addIssue({
+                        code: "custom",
+                        message: "Informe o contato.",
+                        path: [index],
+                    });
+                }
+
+                return;
+            }
+
+            if (!isValidContact(contact)) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: CONTACT_FORMAT_MESSAGE,
+                    path: [index],
+                });
+                return;
+            }
 
             if (seen.has(digits)) {
                 ctx.addIssue({
@@ -99,8 +119,6 @@ function contactListSchema(required: boolean) {
             seen.add(digits);
         });
     });
-
-    return required ? list.min(1, "Informe ao menos um contato.") : list;
 }
 
 export const familyMemberFormSchema = z.object({
@@ -122,7 +140,7 @@ export const familyMemberFormSchema = z.object({
     city: optionalPlace("Informe a cidade."),
     state: optionalChoice(brazilianStates, "Selecione a UF."),
     email: optionalEmailSchema,
-    contacts: contactListSchema(false),
+    contacts: contactListSchema(),
     dateOfBirth: optionalBirthDateSchema,
     gender: requiredChoice(beneficiaryGenders, "Selecione o gênero."),
     maritalStatus: optionalChoice(maritalStatuses, "Selecione o estado civil."),
@@ -151,11 +169,15 @@ export const beneficiaryFormSchema = z.object({
         .trim()
         .min(1, "Informe o complemento.")
         .max(ADDRESS_COMPLEMENT_MAX_LENGTH, "O complemento deve ter no máximo 120 caracteres."),
+    reference: z
+        .string()
+        .trim()
+        .max(ADDRESS_REFERENCE_MAX_LENGTH, "A referência deve ter no máximo 120 caracteres."),
     neighborhood: z.string().trim().min(2, "Informe o bairro."),
     city: z.string().trim().min(2, "Informe a cidade."),
     state: requiredChoice(brazilianStates, "Selecione a UF."),
     email: optionalEmailSchema,
-    contacts: contactListSchema(true),
+    contacts: contactListSchema(),
     dateOfBirth: z
         .string()
         .trim()
@@ -305,6 +327,7 @@ export const emptyBeneficiaryFormValues: BeneficiaryFormValues = {
     street: "",
     number: "",
     complement: "",
+    reference: "",
     neighborhood: "",
     city: "",
     state: "",

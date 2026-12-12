@@ -15,7 +15,7 @@ export const maritalStatuses = [
 ] as const;
 export type MaritalStatus = (typeof maritalStatuses)[number];
 
-export const employments = ["employed", "unemployed"] as const;
+export const employments = ["employed", "unemployed", "retired"] as const;
 export type Employment = (typeof employments)[number];
 
 export const beneficiaryStatuses = ["approved", "rejected"] as const;
@@ -65,6 +65,7 @@ export const kinships = [
     "child",
     "nephew",
     "sibling",
+    "spouse",
     "father",
     "mother",
     "uncle",
@@ -87,6 +88,7 @@ const masculineKinshipLabels: Record<Kinship, string> = {
     child: "Filho",
     nephew: "Sobrinho",
     sibling: "Irmão",
+    spouse: "Cônjuge",
     father: "Pai",
     mother: "Mãe",
     uncle: "Tio",
@@ -105,6 +107,7 @@ const feminineKinshipLabels: Record<Kinship, string> = {
     child: "Filha",
     nephew: "Sobrinha",
     sibling: "Irmã",
+    spouse: "Cônjuge",
     father: "Pai",
     mother: "Mãe",
     uncle: "Tia",
@@ -139,6 +142,7 @@ export const maritalStatusLabels: Record<MaritalStatus, string> = {
 export const employmentLabels: Record<Employment, string> = {
     employed: "Empregado",
     unemployed: "Desempregado",
+    retired: "Aposentado",
 };
 
 export const beneficiaryStatusLabels: Record<BeneficiaryStatus, string> = {
@@ -322,6 +326,7 @@ export type BeneficiaryInput = {
     street: string;
     number: string;
     complement: string;
+    reference: string;
     neighborhood: string;
     city: string;
     state: string;
@@ -421,6 +426,7 @@ export type BeneficiaryRecord = {
     street: string;
     number: string;
     complement: string;
+    reference: string;
     neighborhood: string;
     city: string;
     state: string;

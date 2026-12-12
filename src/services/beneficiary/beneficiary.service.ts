@@ -143,6 +143,7 @@ type PreparedBeneficiary = {
     street: string;
     number: string;
     complement: string;
+    reference: string | null;
     neighborhood: string;
     city: string;
     state: string;
@@ -175,7 +176,7 @@ type CpfReader = {
 export async function listBeneficiaries(): Promise<BeneficiaryRecord[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const beneficiaries = await prisma.beneficiary.findMany({
         include: beneficiaryInclude,
@@ -192,7 +193,7 @@ export async function listBeneficiaryOptions(): Promise<BeneficiaryOptionRecord[
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const rows = await prisma.beneficiary.findMany({
         orderBy: { name: "asc" },
@@ -256,7 +257,7 @@ export async function listAssistedBeneficiaries(
 ): Promise<AssistedBeneficiarySummary[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const approvedOnly = options?.approvedOnly ?? false;
 
@@ -303,7 +304,7 @@ export async function getAssistedBeneficiary(
 ): Promise<AssistedBeneficiaryDetail | null> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const beneficiary = await prisma.beneficiary.findFirst({
         where: {
@@ -319,7 +320,7 @@ export async function getAssistedBeneficiary(
 export async function searchBeneficiaries(query: string): Promise<BeneficiaryRecord[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const nameWords = query.match(/\p{L}+/gu) ?? [];
     const digits = query.replace(/\D/g, "");
@@ -381,7 +382,7 @@ export async function listInitialPlaces(limit = 5): Promise<{
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
 
@@ -480,7 +481,7 @@ async function searchBeneficiaryPlacesCached(
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const words = normalizedKey.split(" ").filter(Boolean);
 
@@ -561,7 +562,7 @@ async function searchBeneficiaryPlacesCached(
 export async function getBeneficiary(id: string): Promise<BeneficiaryRecord | null> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const beneficiary = await prisma.beneficiary.findUnique({
         where: { id },
@@ -890,6 +891,7 @@ function prepareBeneficiary(input: BeneficiaryInput): PreparedBeneficiary | Serv
         street: value.street.trim(),
         number: value.number.trim(),
         complement: value.complement.trim(),
+        reference: emptyToNull(value.reference),
         neighborhood: value.neighborhood.trim(),
         city: value.city.trim(),
         state: value.state,
@@ -982,6 +984,7 @@ function beneficiaryData(prepared: PreparedBeneficiary) {
         street: prepared.street,
         number: prepared.number,
         complement: prepared.complement,
+        reference: prepared.reference,
         neighborhood: prepared.neighborhood,
         city: prepared.city,
         state: prepared.state,
@@ -1109,6 +1112,7 @@ function toBaseBeneficiary(row: AssistedBeneficiaryRow): Omit<BeneficiaryRecord,
         street: row.street,
         number: row.number ?? "",
         complement: row.complement ?? "",
+        reference: row.reference ?? "",
         neighborhood: row.neighborhood,
         city: row.city,
         state: row.state,
@@ -1211,10 +1215,13 @@ function toFamilyMember(row: FamilyMemberRow): FamilyMemberRecord {
 }
 
 function toContacts(contacts: string[]): PreparedContact[] {
-    return contacts.map((contact, position) => ({
-        phone: normalizeContact(contact),
-        position,
-    }));
+    return contacts
+        .map((contact) => normalizeContact(contact))
+        .filter((phone) => phone.length > 0)
+        .map((phone, position) => ({
+            phone,
+            position,
+        }));
 }
 
 function emptyToNull(value: string): string | null {

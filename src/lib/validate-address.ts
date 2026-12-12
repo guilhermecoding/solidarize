@@ -1,5 +1,6 @@
 export const ADDRESS_NUMBER_MAX_LENGTH = 20;
 export const ADDRESS_COMPLEMENT_MAX_LENGTH = 120;
+export const ADDRESS_REFERENCE_MAX_LENGTH = 120;
 export const ADDRESS_NUMBER_PATTERN = /^\d+[A-Za-z]*$/;
 
 /**
