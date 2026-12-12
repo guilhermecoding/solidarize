@@ -175,7 +175,7 @@ type CpfReader = {
 export async function listBeneficiaries(): Promise<BeneficiaryRecord[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const beneficiaries = await prisma.beneficiary.findMany({
         include: beneficiaryInclude,
@@ -192,7 +192,7 @@ export async function listBeneficiaryOptions(): Promise<BeneficiaryOptionRecord[
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const rows = await prisma.beneficiary.findMany({
         orderBy: { name: "asc" },
@@ -256,7 +256,7 @@ export async function listAssistedBeneficiaries(
 ): Promise<AssistedBeneficiarySummary[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const approvedOnly = options?.approvedOnly ?? false;
 
@@ -303,7 +303,7 @@ export async function getAssistedBeneficiary(
 ): Promise<AssistedBeneficiaryDetail | null> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const beneficiary = await prisma.beneficiary.findFirst({
         where: {
@@ -319,7 +319,7 @@ export async function getAssistedBeneficiary(
 export async function searchBeneficiaries(query: string): Promise<BeneficiaryRecord[]> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const nameWords = query.match(/\p{L}+/gu) ?? [];
     const digits = query.replace(/\D/g, "");
@@ -381,7 +381,7 @@ export async function listInitialPlaces(limit = 5): Promise<{
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
 
@@ -480,7 +480,7 @@ async function searchBeneficiaryPlacesCached(
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
     cacheTag(USER_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const words = normalizedKey.split(" ").filter(Boolean);
 
@@ -561,7 +561,7 @@ async function searchBeneficiaryPlacesCached(
 export async function getBeneficiary(id: string): Promise<BeneficiaryRecord | null> {
     "use cache";
     cacheTag(BENEFICIARY_CACHE_TAG);
-    cacheLife("minutes");
+    cacheLife("days");
 
     const beneficiary = await prisma.beneficiary.findUnique({
         where: { id },

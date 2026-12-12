@@ -34,7 +34,7 @@ export type OrganizationActor = {
 export async function getOrganization(): Promise<OrganizationRecord | null> {
     "use cache";
     cacheTag(ORGANIZATION_CACHE_TAG);
-    cacheLife("hours");
+    cacheLife("weeks");
 
     const organization = await prisma.organization.findUnique({
         where: { id: ORGANIZATION_SINGLETON_ID },
