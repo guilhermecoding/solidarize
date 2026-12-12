@@ -4,6 +4,27 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v1.2.0] - 2026-12-12
+
+Comparação de mudanças entre `v1.1.0` (2026-12-06) e `v1.2.0` (2026-12-12).
+
+### Adicionado
+
+- **Referência de endereço (`/beneficiarios`)**: adicionado o campo opcional **Referência** (`reference`, até 120 caracteres) na seção *Endereço* do cadastro e da edição do beneficiário e na ficha do registro, persistido no modelo `Beneficiary` pela migração `20261212160000_add_beneficiary_reference`.
+- **Parentesco e emprego**: adicionadas as opções *Cônjuge* (`spouse`) no parentesco dos familiares e *Aposentado* (`retired`) na situação de emprego do titular e dos familiares.
+
+### Alterado
+
+- **Listagem de beneficiários (`/beneficiarios`)**: a lista e os resultados de busca passam a ser ordenados alfabeticamente em `pt-BR` e agrupados pela letra inicial do nome (nomes sem letra inicial caem no grupo `#`).
+- **Contatos no formulário de beneficiários**: o primeiro contato do titular e de cada familiar deixa de ser obrigatório. Contatos extras em branco continuam inválidos, o formato e a duplicidade seguem validados, e telefones vazios são descartados antes da gravação.
+- **Cache de leitura**: o tempo de vida (`cacheLife`) das consultas de beneficiários e usuários sobe de `minutes` para `days`, e o da organização de `hours` para `weeks`.
+- **Página Sobre (`/sobre`)**: o crédito do contribuidor passa a exibir o nome completo Mateus Amarante Araújo, em bloco separado do criador.
+- **Versão do pacote**: atualizada em `package.json` de `v1.1.0` para `v1.2.0`.
+
+### Corrigido
+
+- **Organização em telas pequenas (`/organizacao`)**: o cabeçalho da seção deixa de inverter a ordem no mobile (`flex-col-reverse` para `flex-col`), alinhando identidade e ações na sequência natural.
+
 ## [v1.1.0] - 2026-12-06
 
 Comparação de mudanças entre `v1.0.0` (2026-11-26) e `v1.1.0` (2026-12-06).

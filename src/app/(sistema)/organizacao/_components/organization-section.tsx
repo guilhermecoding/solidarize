@@ -24,7 +24,7 @@ export async function OrganizationSection() {
 
     return (
         <>
-            <div className="flex flex-col-reverse sm:flex-row items-end sm:items-start justify-between gap-6">
+            <div className="flex flex-col sm:flex-row items-end sm:items-start justify-between gap-6">
                 {organization ? (
                     <div className="flex min-w-0 items-center gap-4">
                         <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl border bg-muted/50 text-foreground">
