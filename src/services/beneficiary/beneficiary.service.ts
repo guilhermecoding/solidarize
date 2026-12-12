@@ -143,6 +143,7 @@ type PreparedBeneficiary = {
     street: string;
     number: string;
     complement: string;
+    reference: string | null;
     neighborhood: string;
     city: string;
     state: string;
@@ -890,6 +891,7 @@ function prepareBeneficiary(input: BeneficiaryInput): PreparedBeneficiary | Serv
         street: value.street.trim(),
         number: value.number.trim(),
         complement: value.complement.trim(),
+        reference: emptyToNull(value.reference),
         neighborhood: value.neighborhood.trim(),
         city: value.city.trim(),
         state: value.state,
@@ -982,6 +984,7 @@ function beneficiaryData(prepared: PreparedBeneficiary) {
         street: prepared.street,
         number: prepared.number,
         complement: prepared.complement,
+        reference: prepared.reference,
         neighborhood: prepared.neighborhood,
         city: prepared.city,
         state: prepared.state,
@@ -1109,6 +1112,7 @@ function toBaseBeneficiary(row: AssistedBeneficiaryRow): Omit<BeneficiaryRecord,
         street: row.street,
         number: row.number ?? "",
         complement: row.complement ?? "",
+        reference: row.reference ?? "",
         neighborhood: row.neighborhood,
         city: row.city,
         state: row.state,
@@ -1211,10 +1215,13 @@ function toFamilyMember(row: FamilyMemberRow): FamilyMemberRecord {
 }
 
 function toContacts(contacts: string[]): PreparedContact[] {
-    return contacts.map((contact, position) => ({
-        phone: normalizeContact(contact),
-        position,
-    }));
+    return contacts
+        .map((contact) => normalizeContact(contact))
+        .filter((phone) => phone.length > 0)
+        .map((phone, position) => ({
+            phone,
+            position,
+        }));
 }
 
 function emptyToNull(value: string): string | null {

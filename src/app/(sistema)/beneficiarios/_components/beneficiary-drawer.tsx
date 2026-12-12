@@ -652,7 +652,7 @@ function BeneficiaryForm({
                                 {(field) => (
                                     <div className="flex flex-col gap-3">
                                         <div className="flex items-center justify-between gap-3">
-                                            <FieldLabel required>Contatos</FieldLabel>
+                                            <FieldLabel>Contatos</FieldLabel>
                                             <Button type="button" variant="outline" size="sm" onClick={() => field.pushValue("")}>
                                                 <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
                                                 Adicionar contato
@@ -672,7 +672,7 @@ function BeneficiaryForm({
                                                                 attempts={submissionAttempts}
                                                                 format={formatContact}
                                                                 icon={Call02Icon}
-                                                                required
+                                                                required={index > 0}
                                                             />
                                                         </div>
                                                         {field.state.value.length > 1 ? (
@@ -781,6 +781,17 @@ function BeneficiaryForm({
                                             placeholder="Ex: Casa, Apto 101"
                                             attempts={submissionAttempts}
                                             required
+                                        />
+                                    )}
+                                </form.Field>
+                                <form.Field name="reference">
+                                    {(field) => (
+                                        <TextField
+                                            field={field}
+                                            label="Referência"
+                                            maxLength={120}
+                                            placeholder="Ex: Próximo à praça"
+                                            attempts={submissionAttempts}
                                         />
                                     )}
                                 </form.Field>
@@ -1312,7 +1323,7 @@ function FamilyMemberFields({
                                                 attempts={attempts}
                                                 format={formatContact}
                                                 icon={Call02Icon}
-                                                required
+                                                required={contactIndex > 0}
                                             />
                                         </div>
                                         <Button
@@ -1833,6 +1844,7 @@ function toFormValues(beneficiary: BeneficiaryRecord): BeneficiaryFormValues {
         street: beneficiary.street,
         number: beneficiary.number,
         complement: beneficiary.complement,
+        reference: beneficiary.reference,
         neighborhood: beneficiary.neighborhood,
         city: beneficiary.city,
         state: beneficiary.state,

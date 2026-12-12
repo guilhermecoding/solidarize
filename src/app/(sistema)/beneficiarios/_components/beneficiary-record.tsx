@@ -170,6 +170,7 @@ function titularRows(
         { label: "Rua", value: beneficiary.street },
         { label: "Número", value: text(beneficiary.number) },
         { label: "Complemento", value: text(beneficiary.complement) },
+        { label: "Referência", value: text(beneficiary.reference) },
         { label: "Bairro", value: beneficiary.neighborhood },
         { label: "Cidade", value: beneficiary.city },
         { label: "UF", value: beneficiary.state },
